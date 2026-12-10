@@ -11,3 +11,12 @@
 .history time{flex:none;font-size:.78rem;color:#606b54;text-align:right}
 #stored-state{margin:.55rem 0}
 [hidden]{display:none!important}
+/* Item race feed and legend */
+.race-items{padding:0 2px 3px;min-width:0}
+#race-feed{font-size:.9rem;font-weight:700;padding:.65rem .8rem;margin:.55rem 0;background:#f3f0e8;border-radius:.65rem;color:#34412a;overflow-wrap:anywhere;min-height:2.5rem}
+#race-feed[data-kind="bubble"]{background:#d9f4fc;color:#005b79}
+#race-feed[data-kind="slime"]{background:#e6f3ce;color:#375b1a}
+#race-feed[data-kind="hit"]{background:#fae4cd;color:#8b411b}
+#race-feed[data-kind="collect"]{background:#eee5ff;color:#59328c}
+.race-legend{display:flex;flex-wrap:wrap;gap:.35rem .6rem;list-style:none;margin:0;padding:0;font-size:.76rem}
+.race-legend li{border-radius:20px;padding:.24rem .55rem}.race-legend .bubble{background:#e3f5fb;color:#005b79}.race-legend .slime{background:#edf3db;color:#375b1a}
