@@ -1,0 +1,48 @@
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const { pathToFileURL } = require('node:url');
+const path = require('node:path');
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+(async () => {
+  const browser = await chromium.launch({ headless: true, ...(process.env.BROWSER_CHANNEL ? { channel: process.env.BROWSER_CHANNEL } : {}) });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1080 } });
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto(pathToFileURL(path.resolve(__dirname, '../index.html')).href);
+    await page.locator('#start').click();
+    assert.match(await page.locator('#input-error').innerText(), /2명/);
+    await page.locator('#sample').click();
+    assert.equal(await page.locator('#count').innerText(), '6명');
+    fs.mkdirSync(path.resolve(__dirname, '../artifacts'), { recursive: true });
+    await page.screenshot({ path: 'artifacts/desktop.png', fullPage: true });
+    await page.locator('#start').click();
+    assert.equal(await page.locator('#names').isDisabled(), true);
+    await page.waitForFunction(() => document.getElementById('status').textContent === '도착 완료');
+    assert.ok((await page.locator('#names').inputValue()).split('\n').includes(await page.locator('.winner').innerText()));
+    await page.locator('#again').click();
+    await page.locator('#skip').focus();
+    await page.keyboard.press('Enter');
+    assert.equal(await page.locator('#status').innerText(), '도착 완료');
+    await page.locator('#names').fill(Array.from({ length: 101 }, (_, i) => '참가자' + i).join('\n'));
+    await page.locator('#start').click();
+    assert.match(await page.locator('#input-error').innerText(), /100명/);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.locator('#names').fill('<img src=x onerror=alert(1)>\n동명이인\n동명이인');
+    await page.locator('#start').click();
+    assert.equal(await page.locator('#status').innerText(), '도착 완료');
+    assert.equal(await page.locator('#result img').count(), 0);
+    await page.locator('#names').fill(Array.from({ length: 100 }, (_, i) => '참가자' + i).join('\n'));
+    await page.locator('#start').click();
+    assert.match(await page.locator('#result').innerText(), /100명/);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator('#sample').click();
+    await page.locator('#start').click();
+    await page.screenshot({ path: 'artifacts/mobile.png', fullPage: true });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    await page.locator('#clear').click();
+    assert.equal(await page.locator('#again').isDisabled(), true);
+    assert.deepEqual(errors, []);
+    console.log('PASS: normal race, reroll, keyboard skip, limits, safe text, reduced motion, 100 entrants, mobile layout, reset.');
+  } finally { await browser.close(); }
+})().catch(error => { console.error(error); process.exitCode = 1; });

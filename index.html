@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f3ed">
+  <title>BAAQ MARBLE · 구슬 뽑기</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="core.js" defer></script>
+  <script src="marble-browser.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="header"><a class="brand" href="index.html"><span class="brand-icon">b.</span> BAAQ <span>MARBLE</span></a><span class="edition">작은 구슬, 뜻밖의 행운 <span class="edition-dot"></span> VOL. 01</span></header>
+  <main>
+    <section class="intro"><div class="eyebrow">LET A LITTLE LUCK ROLL</div><h1>오늘의 행운을<br>굴려볼까요<span class="orange">?</span></h1><p>이름을 넣고, 구슬을 굴리고.<br>누가 도착할지는 운에 맡겨보세요.</p></section>
+    <div class="workspace">
+      <section class="panel participants" aria-labelledby="participants-title">
+        <div class="section-top"><h2 id="participants-title"><span class="step">01</span> 참가자 준비</h2><span id="count" class="count">0명</span></div>
+        <label for="names">참가자 이름</label><p id="input-help" class="help">한 줄에 한 명씩, 최대 100명까지 입력하세요.</p>
+        <textarea id="names" aria-describedby="input-help input-error" spellcheck="false" placeholder="김바악&#10;이행운&#10;박구슬&#10;최럭키"></textarea>
+        <div class="input-actions"><button id="sample" class="text-button" type="button">예시 넣기 ↗</button><button id="clear" class="text-button muted" type="button">비우기</button></div>
+        <p id="stored-state" class="help" role="status"></p><p id="input-error" class="error" role="alert"></p>
+        <button id="start" class="primary" type="button">구슬 굴리기 <span>↗</span></button>
+        <p class="fair-note"><span>✳</span> 모든 구슬에게 같은 기회.<br>같은 이름도 각각의 참가자로 추첨됩니다.</p>
+      </section>
+      <section class="panel race" aria-labelledby="race-title">
+        <div class="section-top"><h2 id="race-title"><span class="step">02</span> 행운의 트랙</h2><span id="status" class="status">준비 중</span></div>
+        <div class="canvas-wrap"><canvas id="track" role="img" aria-label="참가자 구슬이 굴러가는 경주 트랙. 추첨 상태와 결과는 아래 텍스트로도 제공됩니다."></canvas><div id="empty-note" class="empty-note"><span>READY, SET, ROLL.</span><p>참가자를 입력하면 구슬이 준비돼요.</p></div></div>
+        <div class="track-footer"><span><i class="live-dot"></i> LUCK IN MOTION</span><button id="skip" class="text-button" type="button" hidden>바로 결과 보기 →</button><span id="track-note">결승선에서 만나요</span></div>
+      </section>
+      <section class="panel result" aria-labelledby="result-title"><div class="result-label"><span class="step">03</span><h2 id="result-title">오늘의 주인공</h2></div><div id="result" role="status" aria-live="polite" aria-atomic="true"><p class="result-placeholder">행운의 자리가 비어 있어요.</p><span>구슬이 도착하면 당첨자를 알려드릴게요.</span></div><button id="again" class="secondary" type="button" disabled>다시 뽑기 ↗</button></section>
+    </div>
+    <section class="panel history" aria-labelledby="history-title">
+      <div class="section-top"><h2 id="history-title"><span class="step">04</span> 추첨 기록</h2><button type="button" id="history-clear" class="text-button muted" disabled>기록 지우기</button></div>
+      <p id="history-empty" class="help">아직 추첨 기록이 없어요.</p>
+      <ol id="history-list" aria-label="최근 추첨 기록"></ol>
+    </section>
+    <footer><span>우연이 만드는 즐거움, BAAQ MARBLE.</span><span>계정 없이 · 브라우저에 저장 · 같은 확률로</span></footer>
+    <details class="about"><summary>추첨은 어떻게 진행되나요?</summary><p>브라우저의 암호학적 난수로 참가자 중 한 명을 동일 확률로 먼저 선택합니다. 구슬의 움직임은 결과를 보여주는 연출이며 속도나 출발 위치는 당첨 확률에 영향을 주지 않습니다. 다시 뽑기는 이전 당첨자를 포함한 새 추첨입니다. 직접 입력한 명단과 최근 추첨 20건은 이 주소의 브라우저에 저장합니다. 공유 링크에 넣은 이름은 웹 주소와 서버 로그에 남을 수 있습니다.</p></details>
+  </main>
+</body>
+</html>
