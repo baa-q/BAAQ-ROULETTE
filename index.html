@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="style.css">
   <script src="core.js" defer></script>
   <script src="marble-browser.js" defer></script>
+  <script src="race-items.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -25,9 +26,10 @@
         <p class="fair-note"><span>✳</span> 모든 구슬에게 같은 기회.<br>같은 이름도 각각의 참가자로 추첨됩니다.</p>
       </section>
       <section class="panel race" aria-labelledby="race-title">
-        <div class="section-top"><h2 id="race-title"><span class="step">02</span> 행운의 트랙</h2><span id="status" class="status">준비 중</span></div>
+        <div class="section-top"><h2 id="race-title"><span class="step">02</span> 아이템 레이스</h2><span id="status" class="status">준비 중</span></div>
         <div class="canvas-wrap"><canvas id="track" role="img" aria-label="참가자 구슬이 굴러가는 경주 트랙. 추첨 상태와 결과는 아래 텍스트로도 제공됩니다."></canvas><div id="empty-note" class="empty-note"><span>READY, SET, ROLL.</span><p>참가자를 입력하면 구슬이 준비돼요.</p></div></div>
-        <div class="track-footer"><span><i class="live-dot"></i> LUCK IN MOTION</span><button id="skip" class="text-button" type="button" hidden>바로 결과 보기 →</button><span id="track-note">결승선에서 만나요</span></div>
+        <div class="track-footer"><span><i class="live-dot"></i> ITEM RACE</span><button id="skip" class="text-button" type="button" hidden>바로 결과 보기 →</button><span id="track-note">결승선에서 만나요</span></div>
+        <div class="race-items"><p id="race-feed" role="status" aria-atomic="true">아이템 박스를 지나면 물풍선이나 미끌 젤리가 나와요.</p><ul class="race-legend" aria-label="레이스 아이템"><li class="bubble">물풍선 · 맞으면 감속</li><li class="slime">미끌 젤리 · 밟으면 감속</li></ul></div>
       </section>
       <section class="panel result" aria-labelledby="result-title"><div class="result-label"><span class="step">03</span><h2 id="result-title">오늘의 주인공</h2></div><div id="result" role="status" aria-live="polite" aria-atomic="true"><p class="result-placeholder">행운의 자리가 비어 있어요.</p><span>구슬이 도착하면 당첨자를 알려드릴게요.</span></div><button id="again" class="secondary" type="button" disabled>다시 뽑기 ↗</button></section>
     </div>
@@ -37,7 +39,7 @@
       <ol id="history-list" aria-label="최근 추첨 기록"></ol>
     </section>
     <footer><span>우연이 만드는 즐거움, BAAQ MARBLE.</span><span>계정 없이 · 브라우저에 저장 · 같은 확률로</span></footer>
-    <details class="about"><summary>추첨은 어떻게 진행되나요?</summary><p>브라우저의 암호학적 난수로 참가자 중 한 명을 동일 확률로 먼저 선택합니다. 구슬의 움직임은 결과를 보여주는 연출이며 속도나 출발 위치는 당첨 확률에 영향을 주지 않습니다. 다시 뽑기는 이전 당첨자를 포함한 새 추첨입니다. 직접 입력한 명단과 최근 추첨 20건은 이 주소의 브라우저에 저장합니다. 공유 링크에 넣은 이름은 웹 주소와 서버 로그에 남을 수 있습니다.</p></details>
+    <details class="about"><summary>추첨은 어떻게 진행되나요?</summary><p>브라우저의 암호학적 난수로 참가자 중 한 명을 동일 확률로 먼저 선택합니다. 구슬의 움직임은 결과를 보여주는 연출이며 물풍선과 미끌 젤리, 속도, 출발 위치는 연출이며 당첨 확률에 영향을 주지 않습니다. 다시 뽑기는 이전 당첨자를 포함한 새 추첨입니다. 직접 입력한 명단과 최근 추첨 20건은 이 주소의 브라우저에 저장합니다. 공유 링크에 넣은 이름은 웹 주소와 서버 로그에 남을 수 있습니다.</p></details>
   </main>
 </body>
 </html>
