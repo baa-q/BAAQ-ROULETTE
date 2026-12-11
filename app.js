@@ -82,7 +82,7 @@ function drawItems(layer) {
     if (layer==='track' && progress < e.collect && progress >= e.collect-.13*(e.scale ?? 1)) {
       const box=ballPoint(e.actor,e.collect);paint('crate',box.x,box.y-13,2);
     }
-    if (layer==='track' && !bubble && (phase==='use' || phase==='hit')) {
+    if (layer==='track' && !bubble && phase==='hit') {
       const spot=ballPoint(e.target,e.hit);
       paint('gel',spot.x,spot.y+4,phase==='hit' && progress-e.hit>.06*(e.scale ?? 1)?1:2);
     }
@@ -94,18 +94,25 @@ function drawItems(layer) {
       snap('#fff5ba',actor.x-20,actor.y-47+bob,3);
       snap('#fff5ba',actor.x+17,actor.y-54+bob,2);
     }
-    if (bubble && phase==='use') {
+    if (phase==='use') {
       const t=(progress-e.use)/(e.hit-e.use);
+      // Gel lands at the target's future foot position, not in another lane instantly.
+      const landing=bubble?target:ballPoint(e.target,e.hit);
+      const startY=from.y-13,endY=landing.y+(bubble?-13:4);
       const flight=p=>({
-        x:from.x+(target.x-from.x)*p,
-        y:from.y-13+(target.y-from.y)*p-Math.sin(Math.PI*p)*24
+        x:from.x+(landing.x-from.x)*p,
+        y:startY+(endY-startY)*p-Math.sin(Math.PI*p)*(bubble?24:42)
       });
       for(let i=3;i>0;i--){
         const trail=flight(Math.max(0,t-.055*i));
-        snap(i===1?'#d9fff6':'#81cde2',trail.x,trail.y,5-i);
+        snap(bubble?(i===1?'#d9fff6':'#81cde2'):(i===1?'#d8f4a3':'#80b452'),trail.x,trail.y,5-i);
       }
       const ball=flight(t);
-      paint('balloon',ball.x,ball.y,2);
+      if(bubble)paint('balloon',ball.x,ball.y,2);
+      else{
+        ctx.save();ctx.translate(ball.x,ball.y);ctx.rotate(Math.sin(Math.PI*t)*1.2);
+        paint('gel',0,0,2);ctx.restore();
+      }
     }
     if (phase==='hit' && target.x>=-24 && target.x<=width+24) {
       const age=Math.min(1,(progress-e.hit)/(.12*(e.scale ?? 1)));
@@ -132,7 +139,7 @@ function updateRaceFeed() {
   if (!event) return;
   const actor=entrants[event.actor].name, target=entrants[event.target].name;
   if (phase==='collect') hud(actor+' · 아이템 획득','collect');
-  if (phase==='use') hud(actor+(event.kind==='bubble'?' · 물풍선 발사!':' · 미끌 젤리 설치!'),event.kind);
+  if (phase==='use') hud(actor+(event.kind==='bubble'?' · 물풍선 발사!':' · 미끌 젤리 투척!'),event.kind);
   if (phase==='hit') hud(target+(event.kind==='bubble'?' · 물풍선에 맞아 감속!':' · 젤리에 미끄러져 감속!'),'hit');
 }
 
