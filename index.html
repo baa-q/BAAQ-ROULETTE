@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f3ed">
   <title>BAAQ MARBLE · 포켓몬 달리기 추첨</title>
-  <link rel="stylesheet" href="style.css?v=20261211-random-pokemon">
+  <link rel="stylesheet" href="style.css?v=20261211-handicap">
   <script src="core.js?v=20261211-ranks" defer></script>
   <script src="marble-browser.js" defer></script>
-  <script src="race-items.js?v=20261211-runtime" defer></script>
-  <script src="side-scroll.js?v=20261211-runtime" defer></script>
-  <script src="app.js?v=20261211-runtime" defer></script>
+  <script src="race-items.js?v=20261211-handicap" defer></script>
+  <script src="side-scroll.js?v=20261211-handicap" defer></script>
+  <script src="app.js?v=20261211-handicap" defer></script>
 </head>
 <body>
   <header class="header"><a class="brand" href="index.html"><span class="brand-icon">b.</span> BAAQ <span>MARBLE</span></a><span class="edition">작은 구슬, 뜻밖의 행운 <span class="edition-dot"></span> VOL. 01</span></header>
@@ -46,7 +46,7 @@
       </section>
       <section class="panel race" aria-labelledby="race-title">
         <div class="section-top"><h2 id="race-title"><span class="step">02</span> 포켓몬 아이템 레이스</h2><span id="status" class="status">준비 중</span></div>
-        <div class="canvas-wrap"><canvas id="track" role="img" aria-label="포켓몬이 달리는 횡스크롤 경주 트랙. 추첨 상태와 결과는 아래 텍스트로도 제공됩니다."></canvas><div id="empty-note" class="empty-note"><span>READY, SET, GO!</span><p>참가자를 넣으면 포켓몬이 출발선에 서요.</p></div></div>
+        <div class="canvas-wrap"><canvas id="track" role="img" aria-label="포켓몬이 달리는 횡스크롤 경주 트랙. 추첨 상태와 결과는 아래 텍스트로도 제공됩니다."></canvas><div id="empty-note" class="empty-note"><span>READY, SET, GO!</span><p>참가자를 넣으면 포켓몬이 출발선에 서요.</p></div><section id="finish-reactions" class="finish-reactions" aria-label="완주한 포켓몬들의 말풍선" tabindex="0" hidden></section></div>
         <div class="track-footer"><span><i class="live-dot"></i> ITEM RACE</span><span id="race-time" role="timer" aria-label="경주 진행 시간">0 / 10초</span><button id="skip" class="text-button" type="button" hidden>바로 결과 보기 →</button><span id="track-note">결승선에서 만나요</span></div>
         <div class="race-items"><p id="race-feed" role="status" aria-atomic="true">아이템 박스를 지나면 물풍선이나 미끌 젤리가 나와요.</p><ul class="race-legend" aria-label="레이스 아이템"><li class="bubble">물풍선 · 맞으면 감속</li><li class="slime">미끌 젤리 · 밟으면 감속</li></ul></div>
       </section>
@@ -58,7 +58,7 @@
       <ol id="history-list" aria-label="최근 추첨 기록"></ol>
     </section>
     <footer><span>우연이 만드는 즐거움, BAAQ MARBLE.</span><span>계정 없이 · 브라우저에 저장 · 같은 확률로</span></footer>
-    <p class="fan-note">비공식 팬 프로젝트 · 포켓몬 관련 권리는 각 권리자에게 있습니다.</p><details class="about"><summary>추첨은 어떻게 진행되나요?</summary><p>브라우저의 암호학적 난수로 전체 도착 순서를 무작위로 정한 뒤, 설정에 따라 앞 또는 뒤에서 원하는 인원만큼 뽑습니다. 포켓몬 경주와 아이템은 결과를 보여주는 연출이며 당첨 확률에는 영향을 주지 않습니다. 다시 뽑기는 이전 당첨자를 포함한 새 추첨입니다. 직접 입력한 명단과 최근 추첨 20건은 이 주소의 브라우저에 저장합니다. 공유 링크에 넣은 이름은 웹 주소와 서버 로그에 남을 수 있습니다.</p></details>
+    <p class="fan-note">비공식 팬 프로젝트 · 포켓몬 관련 권리는 각 권리자에게 있습니다.</p><details class="about"><summary>추첨은 어떻게 진행되나요?</summary><p>참가자를 무작위 주행 조건에 고르게 배정한 뒤, 아이템 감속을 반영한 실제 도착 순서에서 앞 또는 뒤의 원하는 인원만큼 뽑습니다. 감속이 끝나면 속도만 회복되며 잃은 거리는 남습니다. 이름이나 포켓몬 종류에 따른 유불리는 없습니다. 다시 뽑기는 이전 당첨자를 포함한 새 추첨입니다. 직접 입력한 명단과 최근 추첨 20건은 이 주소의 브라우저에 저장합니다. 공유 링크에 넣은 이름은 웹 주소와 서버 로그에 남을 수 있습니다.</p></details>
   </main>
 </body>
 </html>

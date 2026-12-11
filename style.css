@@ -55,3 +55,19 @@
 @media(max-width:620px){.pokemon-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 
 .pokemon-random{width:100%;margin-top:2px;min-height:42px;background:#eef2e7;color:#425932;border-color:#bdc9ae;font-weight:650}
+
+/* Finish reactions: each speech bubble stays attached to its Pokemon. */
+.finish-reactions{position:absolute;inset:0;z-index:2;overflow:auto;background:#f5f4e9;padding:16px;overscroll-behavior:contain}
+.finish-reactions h3{margin:0 0 16px;font-size:14px;color:#4d6045}
+.finish-reaction-help{font-size:11px;color:#6b7461;margin:-7px 0 16px;line-height:1.6}
+.finish-reaction-grid{max-width:600px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:20px 12px}
+.finish-reaction{text-align:center;min-width:0;display:flex;flex-direction:column;align-items:center}
+.finish-bubble{position:relative;width:100%;margin:0 0 8px;border:2px solid #85a16e;border-radius:12px;background:#fffef8;color:#3b633d;padding:10px 7px;font-size:12px;font-weight:650;min-height:52px;display:flex;align-items:center;justify-content:center;line-height:1.5}
+.finish-bubble::after{content:'';position:absolute;left:calc(50% - 5px);bottom:-7px;width:10px;height:10px;background:#fffef8;border-right:2px solid #85a16e;border-bottom:2px solid #85a16e;transform:rotate(45deg)}
+.finish-reaction.sad .finish-bubble{border-color:#c58c7b;color:#9a4b38;background:#fff4ed}
+.finish-reaction.sad .finish-bubble::after{border-color:#c58c7b;background:#fff4ed}
+.finish-reaction canvas{position:static;width:80px;height:50px;image-rendering:pixelated}
+.finish-reaction strong{font-size:12px;overflow-wrap:anywhere;max-width:100%;margin:3px 0}
+.finish-reaction>span{font-size:10px;color:#6b7461}
+.finish-reaction[data-selected="true"]>span{font-weight:750;color:#a34b2f}
+@media(max-width:620px){.finish-reactions{padding:12px}.finish-reaction-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 10px}.finish-bubble{font-size:11px}}

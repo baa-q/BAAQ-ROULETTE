@@ -152,7 +152,7 @@ function draw(){
     if(point.x < -50 || point.x > width+50)continue;
     const couple=progress*currentDuration/68+i*.66;
     const hit=state==='running'&&events.some(e=>e.target===i&&MarbleItems.phase(progress,e)==='hit');
-    const stride=state==='running'?Math.sin(couple)*(hit?.45:1):0;
+    const stride=state==='running'&&positions[i]<1?Math.sin(couple)*(hit?.45:1):0;
     const wobble=hit?Math.sin(couple*1.6):0;
     const pixels=width<400?(racers.length>14?1.55:2):racers.length>25?1.8:2.55;
     MarbleSide.sprite(ctx,ball.kind ?? i%MarbleSide.pokemon.length,point,pixels,stride,wobble);
@@ -167,6 +167,34 @@ function draw(){
     }
   }
   drawItems('overlay');
+}
+
+
+function renderFinishReactions(){
+  const panel=$('finish-reactions');
+  const mode=$('draw-mode').value, selected=new Set(picked.map(row=>row.index));
+  const offsets={selected:Math.floor(Math.random()*3),other:Math.floor(Math.random()*6)};
+  const counters={selected:0,other:0};
+  const title=document.createElement('h3');title.textContent='결승선에서 한마디 · '+entrants.length+'명';
+  const help=document.createElement('p');help.className='finish-reaction-help';help.textContent='선정된 포켓몬부터 표시해요. 아래로 내려 모두 볼 수 있어요.';
+  const grid=document.createElement('div');grid.className='finish-reaction-grid';
+  const finishOrder=MarbleItems.finishOrder(entrants,events);
+  const order=[...picked.map(row=>row.index),...finishOrder.filter(index=>!selected.has(index))];
+  for(const index of order){
+    const rank=finishOrder.indexOf(index);
+    const ball=entrants[index],chosen=selected.has(index),group=chosen?'selected':'other';
+    const message=MarbleSide.reaction(mode,chosen,offsets[group]+counters[group]++);
+    const card=document.createElement('article');
+    card.className='finish-reaction '+message.tone;card.dataset.index=String(index);card.dataset.selected=String(chosen);
+    const bubble=document.createElement('p');bubble.className='finish-bubble';bubble.textContent=message.text;
+    const sprite=document.createElement('canvas');sprite.width=160;sprite.height=100;sprite.setAttribute('aria-hidden','true');
+    const context=sprite.getContext('2d');context.scale(2,2);
+    MarbleSide.sprite(context,ball.kind,{x:40,y:44},2.4,0,0);
+    const label=document.createElement('strong');label.textContent=ball.name;
+    const detail=document.createElement('span');detail.textContent=(rank+1)+'등 · 입력 '+(index+1)+'번'+(chosen?' · 선정':'');
+    card.append(bubble,sprite,label,detail);grid.append(card);
+  }
+  panel.replaceChildren(title,help,grid);panel.hidden=false;panel.scrollTop=0;
 }
 
 function renderReadyResult(){
@@ -197,6 +225,7 @@ function updateInput(){
   $('race-time').textContent='0 / '+track.duration/1000+'초';
   updateOptions();renderPokemonPicker();saveState();
   $('input-error').textContent=names.length>MAX_PARTICIPANTS?'참가자는 최대 100명까지 입력할 수 있어요.':'';
+  $('finish-reactions').hidden=true;$('finish-reactions').replaceChildren();
   state='ready';picked=[];progress=0;events=[];lastFeed='';hud('아이템 박스를 지나면 물풍선이나 미끌 젤리가 나와요.');entrants=names.slice(0,100).map((name,i)=>({name,kind:pokemonChoices[i].kind,color:palette[i%palette.length]}));
   $('empty-note').hidden=names.length>0;$('status').textContent='준비 중';$('status').classList.remove('running');$('again').disabled=true;
   renderReadyResult();draw();
@@ -209,11 +238,12 @@ function start(){
   let order;
   try{order=randomOrder(names.length);}catch(error){$('input-error').textContent='이 브라우저에서 안전한 난수를 사용할 수 없어요. 최신 브라우저에서 실행해주세요.';return;}
   const mode = $('draw-mode').value;
-  picked = selectedRanks(order, mode, drawCount);
   const finishTimes = [];
-  order.forEach((index, rank) => { finishTimes[index] = .922 + .078 * rank / (order.length - 1); });
+  order.forEach((index, rank) => { finishTimes[index] = .88 + .04 * rank / (order.length - 1); });
   $('input-error').textContent='';entrants=names.map((name,i)=>({name,kind:pokemonChoices[i].kind,color:palette[i%palette.length],finish:1,finishAt:finishTimes[i],power:.91+Math.random()*.18}));
-  events=MarbleItems.plan(entrants,Math.random,track.duration);lastFeed='';hud('출발! 아이템 박스까지 달려요.','collect');
+  events=MarbleItems.plan(entrants,Math.random,track.duration);
+  picked=selectedRanks(MarbleItems.finishOrder(entrants,events),mode,drawCount);
+  $('finish-reactions').hidden=true;$('finish-reactions').replaceChildren();lastFeed='';hud('출발! 아이템 박스까지 달려요.','collect');
   state='running';renderHistory();progress=0;cameraLeft=0;started=performance.now();duration=reducedMotion.matches?0:track.duration;currentDuration=track.duration;setBusy(true);$('empty-note').hidden=true;$('status').textContent='달리는 중';$('status').classList.add('running');
   $('result').textContent=mode==='last'?'포켓몬이 달리고 있어요. 마지막까지 도착 순서를 확인하고 있어요.':'포켓몬이 달리고 있어요. 잠시 후 당첨자를 알려드릴게요.';
   cancelAnimationFrame(frame);if(!duration){finish();return;}
@@ -222,13 +252,13 @@ function start(){
 }
 function tick(now){const elapsed=Math.min(1,(now-started)/duration);
   $('race-time').textContent=Math.floor(elapsed*duration/1000)+' / '+track.duration/1000+'초';
-  // Give the finish order more screen time, after all item effects have cleared.
-  progress=elapsed < .80 ? elapsed * (.922 / .80) : .922 + (elapsed - .80) * (.078 / .20);
+  // Use elapsed race time directly: no catch-up or end-of-race speed correction.
+  progress=elapsed;
   updateRaceFeed();draw();if(elapsed>=1)finish();else frame=requestAnimationFrame(tick);}
 function finish(){
   if(state!=='running')return;
   $('race-time').textContent=track.duration/1000+' / '+track.duration/1000+'초';
-  cancelAnimationFrame(frame);progress=1;state='done';setBusy(false);hud('결승선 도착! 아이템은 연출이고 선정 확률은 모두 같아요.');$('status').textContent='도착 완료';$('status').classList.remove('running');
+  cancelAnimationFrame(frame);progress=1;state='done';setBusy(false);hud('결승선 도착! 감속으로 잃은 거리를 반영한 실제 도착 순서예요.');$('status').textContent='도착 완료';$('status').classList.remove('running');
   const mode = $('draw-mode').value;
   const summary=document.createElement('p');summary.className='selection-summary';
   summary.textContent=`${names.length}명 중 ${picked.length}명 선정 · ${mode === 'last' ? '꼴찌부터' : '1등부터'}`;
@@ -243,7 +273,7 @@ function finish(){
     return {name:names[index], rank};
   });
   $('result').replaceChildren(summary,list);
-  history = [{ name: picks[0].name, time: Date.now(), mode, picks }, ...history].slice(0, 20); renderHistory(); saveState(); draw();
+  history = [{ name: picks[0].name, time: Date.now(), mode, picks }, ...history].slice(0, 20); renderHistory(); saveState(); draw();renderFinishReactions();
 }
 
 function renderPokemonPicker() {

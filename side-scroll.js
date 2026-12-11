@@ -168,7 +168,24 @@
       }
     }
   }
-  const api={START,DISTANCE,FINISH,RUN_SECONDS,trackSpec,pokemon,reconcileChoices,camera,lane,backdrop,sprite,itemSprite};
+
+  const reactions={
+    first:{
+      selected:['만세!!! 내가 이겼어!','야호! 해냈다!','오늘의 주인공은 나!'],
+      other:['안돼~~ 아쉽다!','다음엔 꼭 이길 거야!','조금만 더 빨랐어도!','아깝다, 한 번 더!','내 행운은 다음 판에!','다음엔 내가 1등!']
+    },
+    last:{
+      selected:['이럴수가 ㅠㅠㅠ','앗… 내가 걸렸네!','꼴찌라니, 안돼~!'],
+      other:['휴~ 다행이다!','살았다! 안도의 한숨~','이번엔 무사 통과!','아슬아슬했네~','휴, 가슴 쓸어내렸다!','다행이야! 다음에도 무사히!']
+    }
+  };
+  function reaction(mode,selected,variant=0){
+    const last=mode==='last', group=selected?'selected':'other';
+    const choices=reactions[last?'last':'first'][group];
+    return {text:choices[Math.abs(Math.trunc(variant))%choices.length],tone:(last?!selected:selected)?'happy':'sad'};
+  }
+
+  const api={START,DISTANCE,FINISH,RUN_SECONDS,trackSpec,pokemon,reaction,reconcileChoices,camera,lane,backdrop,sprite,itemSprite};
   if(typeof module==='object'&&module.exports)module.exports=api;
   else root.MarbleSide=api;
 })(globalThis);
