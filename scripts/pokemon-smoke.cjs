@@ -1,0 +1,68 @@
+
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path');
+const allowed=new Set(['index.html','style.css','core.js','marble-browser.js','race-items.js','side-scroll.js','app.js']);
+const server=http.createServer((req,res)=>{
+ const name=new URL(req.url,'http://localhost').pathname.slice(1)||'index.html';
+ if(!allowed.has(name))return res.writeHead(404).end();
+ res.setHeader('Content-Type',name.endsWith('.html')?'text/html; charset=utf-8':name.endsWith('.css')?'text/css':'text/javascript');
+ res.end(fs.readFileSync(path.join(__dirname,'..',name)));
+});
+(async()=>{
+ let browser;
+ try{
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  browser=await chromium.launch({headless:true,channel:process.env.BROWSER_CHANNEL||'chrome'});
+  const page=await browser.newPage({viewport:{width:1440,height:1100}});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const base='http://127.0.0.1:'+server.address().port;
+  await page.goto(base);
+  await page.locator('#pokemon-picker summary').click();
+  assert.equal(await page.locator('.pokemon-card').count(),12);
+  assert.equal(await page.locator('.pokemon-card:disabled').count(),12);
+  await page.locator('#names').fill('가람\n나래\n가람');
+  await page.getByRole('button',{name:'이브이',exact:true}).click();
+  await page.locator('#pokemon-participant').selectOption('1');
+  await page.getByRole('button',{name:'망나뇽',exact:true}).focus();await page.keyboard.press('Enter');
+  await page.locator('#pokemon-participant').selectOption('2');
+  await page.getByRole('button',{name:'팬텀',exact:true}).click();
+  assert.deepEqual(await page.evaluate(()=>entrants.map(e=>e.kind)),[4,11,8]);
+  await page.reload();
+  assert.deepEqual(await page.evaluate(()=>entrants.map(e=>e.kind)),[4,11,8]);
+  await page.locator('#names').fill('나래\n가람\n가람');
+  assert.deepEqual(await page.evaluate(()=>entrants.map(e=>e.kind)),[11,4,8]);
+  await page.locator('#pokemon-picker summary').click();
+  fs.mkdirSync(path.join(__dirname,'../artifacts'),{recursive:true});
+  await page.locator('#pokemon-picker').screenshot({path:'artifacts/pokemon-picker.png'});
+  await page.locator('#start').click();
+  assert.equal(await page.locator('.pokemon-card:disabled').count(),12);
+  assert.deepEqual(await page.evaluate(()=>entrants.map(e=>e.kind)),[11,4,8]);
+  await page.waitForFunction(()=>document.getElementById('status').textContent==='도착 완료');
+  assert.match(await page.locator('#result').innerText(),/망나뇽|이브이|팬텀/);
+  await page.locator('#again').click();await page.locator('#skip').click();
+  assert.deepEqual(await page.evaluate(()=>entrants.map(e=>e.kind)),[11,4,8]);
+  await page.setViewportSize({width:390,height:844});
+  await page.locator('#pokemon-participant').selectOption('0');
+  await page.getByRole('button',{name:'푸린',exact:true}).click();
+  assert.equal(await page.locator('.winner').count(),0);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  await page.locator('#pokemon-picker').screenshot({path:'artifacts/pokemon-picker-mobile.png'});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.locator('#draw-mode').selectOption('last');
+  await page.locator('#draw-count').selectOption('2');
+  await page.locator('#start').click();
+  assert.equal(await page.locator('.winner').count(),2);
+  await page.locator('#clear').click();
+  assert.equal(await page.locator('.pokemon-card:disabled').count(),12);
+  await page.locator('#names').fill(Array.from({length:100},(_,i)=>'참가'+i).join('\n'));
+  assert.equal(await page.locator('#pokemon-participant option').count(),100);
+  await page.locator('#pokemon-participant').selectOption('99');
+  await page.getByRole('button',{name:'잠만보',exact:true}).click();
+  await page.locator('#start').click();
+  assert.equal(await page.evaluate(()=>entrants[99].kind),7);
+  await page.goto(base+'/?opt='+encodeURIComponent('새명단_다른이름'));
+  assert.equal(await page.locator('#pokemon-participant option').count(),2);
+  assert.deepEqual(errors,[]);
+  console.log('PASS: 12 previews, keyboard selection, per-participant choices, duplicate/reorder identity, persistence, live race, reroll, result label, mobile, 100 entrants, URL names.');
+ }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
+})().catch(e=>{console.error(e);process.exitCode=1});

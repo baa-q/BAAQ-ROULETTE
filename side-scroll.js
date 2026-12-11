@@ -2,7 +2,18 @@
 (function(root){
   'use strict';
   const START=92,DISTANCE=2140,FINISH=START+DISTANCE;
-  const pokemon=['피카츄','파이리','꼬부기','이상해씨'];
+  const pokemon=['피카츄','파이리','꼬부기','이상해씨','이브이','푸린','고라파덕','잠만보','팬텀','나옹','식스테일','망나뇽'];
+  // Preserve name/occurrence identity on reorder; reject malformed stored choices.
+  function reconcileChoices(names, previous = []) {
+    const queues = new Map();
+    for (const row of (Array.isArray(previous) ? previous : []).slice(0,100)) {
+      if (!row || typeof row.name !== 'string' || !Number.isInteger(row.kind) || row.kind < 0 || row.kind >= pokemon.length) continue;
+      if (!queues.has(row.name)) queues.set(row.name, []);
+      queues.get(row.name).push(row.kind);
+    }
+    return names.slice(0,100).map((name,i)=>({name,kind:queues.get(name)?.shift() ?? i%pokemon.length}));
+  }
+
   const camera=(leader,width)=>Math.max(0,Math.min(FINISH+Math.max(105,width*.27)-width,START+DISTANCE*leader-width*.62));
   function lane(i,n,height){
     const depth=Math.min(6,Math.max(2,n));
@@ -71,11 +82,66 @@
       b('#2d809e',0,6,4,4);b('#80d5e5',1,6,3,3);b('#2d809e',3,8,4,2);
       b('#87573b',5,5,9,7);b('#b8814f',6,5,6,6);b('#e4ba73',6,6,4,2);b('#f4dfa6',11,7,4,5);
       b('#3489a0',6-f,12,4,2);b('#61bdd0',12+f,12,4,2);b('#2e7e98',11,3,8,6);b('#7bd2df',12,3,7,5);b('#a6e7ed',13,3,4,1);b('#47344e',16,5,2,2);b('#fff',16,5,1,1);
-    }else{ // Bulbasaur: blue-green body and leaf bulb.
+    }else if(kind===3){ // Bulbasaur: blue-green body and leaf bulb.
       b('#385f44',5,1,6,7);b('#559952',5,2,7,6);b('#78b958',6,2,4,4);b('#94c76b',7,1,2,3);b('#3c7845',10,4,2,4);
       b('#34756d',3,7,13,5);b('#6bc1ab',4,7,12,4);b('#438b7b',5,8,2,2);b('#438b7b',9,9,2,2);
       b('#3b8479',4-f,11,4,3);b('#62ad9c',12+f,11,4,3);
       b('#4c8974',12,3,2,5);b('#3b8276',16,3,2,4);b('#4a9786',11,5,8,5);b('#7cc6ac',12,5,7,4);b('#cd5366',16,6,2,2);b('#fff4e8',16,6,1,1);
+
+    }else if(kind===4){ // Eevee: cream ruff, long ears and fluffy tail.
+      b('#745037',0,4,6,7);b('#b6814d',1,4,5,6);b('#f3ddaf',0,3,3,4);
+      b('#785035',6,7,10,6);b('#b7814d',7,7,8,5);b('#f4dfb1',8,7,8,3);b('#e4c18c',9,10,5,2);
+      b('#785035',6-f,12,4,2);b('#ab7549',12+f,12,4,2);
+      b('#775137',9,-3,3,8);b('#be8d56',10,-2,2,6);b('#4d3740',10,-1,1,4);b('#775137',15,-2,3,7);b('#b78753',15,-1,2,5);
+      b('#785035',9,3,10,6);b('#c39460',10,3,8,5);b('#e8ba7e',11,3,4,1);
+      b('#302e36',16,4,2,2);b('#fff5de',16,4,1,1);b('#332d34',18,7,2,1);
+    }else if(kind===5){ // Jigglypuff: pink body, curl and teal eyes.
+      b('#b57792',4,0,3,5);b('#f1b3ce',5,1,2,4);b('#704953',5,2,1,2);b('#b57792',14,0,3,5);b('#f5c1d5',14,1,2,3);
+      b('#b57792',4,4,14,7);b('#b57792',6,2,10,11);b('#f0aec9',5,4,12,7);b('#f8c6d8',7,3,8,9);
+      b('#e19ab8',2,7,3,3);b('#f1b1cb',17,7,3,3);b('#b57792',6-f,12,4,2);b('#dd94b3',13+f,12,4,2);
+      b('#d98eae',8,2,5,3);b('#fbd0df',9,2,4,2);b('#d98eae',11,3,2,2);
+      b('#fff8eb',8,6,3,4);b('#317a8c',9,6,2,3);b('#fff8eb',14,5,3,4);b('#317a8c',15,5,2,3);
+      b('#304951',10,7,1,2);b('#304951',16,6,1,2);b('#ba6c89',13,10,2,1);
+    }else if(kind===6){ // Psyduck: tuft, bill and webbed feet.
+      b('#544739',10,-2,1,4);b('#544739',12,-3,1,4);b('#544739',14,-2,1,4);
+      b('#b28a35',5,7,11,6);b('#f0c54e',6,7,9,5);b('#ffe078',8,8,5,3);b('#d5a33e',4,8,3,3);b('#d5a33e',2,10,4,2);
+      b('#d0a967',5-f,12,5,2);b('#dfbf7e',12+f,12,5,2);
+      b('#b28a35',8,1,10,7);b('#f7d259',9,1,8,6);b('#ffe58b',10,1,5,1);
+      b('#fff9de',10,3,3,3);b('#fff9de',15,3,3,3);b('#45403a',11,4,1,1);b('#45403a',16,4,1,1);
+      b('#ba945b',12,6,8,3);b('#e9cd91',12,6,8,2);
+    }else if(kind===7){ // Snorlax: cream belly, pointed ears and sleepy face.
+      b('#244c59',4,-1,3,5);b('#244c59',14,-1,3,5);
+      b('#244c59',4,2,14,11);b('#397480',3,5,16,6);b('#397480',5,1,11,11);b('#397480',1,7,4,4);b('#397480',17,7,3,4);
+      b('#f0dfb3',7,3,9,4);b('#e6d3a7',6,7,11,6);b('#f4e5c3',7,7,8,4);
+      b('#344c4d',8,4,2,1);b('#344c4d',13,4,2,1);b('#344c4d',10,6,3,1);
+      b('#c4b487',4-f,12,5,2);b('#e4d5b0',13+f,12,5,2);b('#fff6dd',5-f,12,1,1);b('#fff6dd',15+f,12,1,1);
+    }else if(kind===8){ // Gengar: violet spikes, red eyes and grin.
+      b('#513b76',3,1,3,7);b('#513b76',13,0,4,7);b('#513b76',7,1,3,4);b('#513b76',1,6,4,4);
+      b('#513b76',4,4,14,8);b('#77559f',5,4,12,7);b('#8965ad',7,3,7,4);b('#77559f',2,8,4,3);b('#77559f',17,7,3,3);
+      b('#513b76',5-f,11,4,3);b('#6c4c91',13+f,11,4,3);
+      b('#e67984',8,5,3,2);b('#e67984',14,5,3,2);b('#422d57',10,5,1,2);b('#422d57',16,5,1,2);
+      b('#493459',8,8,9,3);b('#fff0d9',8,8,9,2);b('#fff0d9',10,10,5,1);b('#a59aa7',11,8,1,2);b('#a59aa7',14,8,1,2);
+    }else if(kind===9){ // Meowth: coin, whiskers and curled tail.
+      b('#a97b4f',0,7,5,4);b('#e5bd78',1,7,3,3);b('#a97b4f',3,9,5,2);
+      b('#b58c58',7,7,9,6);b('#f0d39a',8,7,7,5);b('#fff0bc',10,9,4,3);b('#a58254',7-f,12,4,2);b('#d5b27b',13+f,12,4,2);
+      b('#654c3e',8,0,4,5);b('#d7968b',9,1,2,3);b('#654c3e',15,0,4,5);b('#d7968b',16,1,2,3);
+      b('#b58c58',8,3,11,6);b('#f4dba5',9,3,9,5);b('#bc872c',12,-1,3,5);b('#f8ce56',13,-1,1,5);
+      b('#fff9df',10,5,3,2);b('#fff9df',15,5,3,2);b('#40382d',12,5,1,2);b('#40382d',17,5,1,2);
+      b('#54483b',6,6,3,1);b('#54483b',18,6,3,1);b('#54483b',7,8,3,1);b('#54483b',18,8,3,1);b('#a77964',14,7,1,1);
+    }else if(kind===10){ // Vulpix: six curled tails and a red forelock.
+      for(const [tx,ty] of [[0,3],[2,1],[4,2],[0,6],[2,7],[4,5]]){b('#9c5137',tx,ty,4,4);b('#d88750',tx,ty,3,3);b('#efae6b',tx,ty,2,1);}
+      b('#904d37',6,7,11,6);b('#be7145',7,7,9,5);b('#e5a06a',10,9,5,3);b('#854936',7-f,12,3,2);b('#a65c3a',14+f,12,3,2);
+      b('#834635',10,0,3,5);b('#b86744',11,1,1,3);b('#834635',15,0,3,5);b('#b86744',16,1,1,3);
+      b('#99503a',10,3,9,6);b('#d38654',11,3,7,5);b('#edaa69',11,2,5,2);b('#c56b44',13,1,3,2);
+      b('#413134',16,4,2,2);b('#fff2d7',16,4,1,1);b('#edbd8b',16,7,4,1);b('#413134',19,6,1,1);
+    }else if(kind===11){ // Dragonite: antennae, teal wings and cream belly.
+      b('#b77c40',0,10,7,3);b('#efa74e',1,10,6,2);
+      b('#a76b3b',3,2,5,7);b('#427f87',4,3,3,4);b('#62a3a1',5,3,2,2);b('#a76b3b',13,2,5,7);b('#427f87',14,3,3,4);
+      b('#ad713d',6,5,11,8);b('#ecb260',7,5,9,7);b('#f6de9e',11,7,5,5);b('#dfbf80',11,9,5,1);
+      b('#c08a46',6-f,12,5,2);b('#e9b86c',13+f,12,5,2);b('#fff2ca',16+f,12,2,1);
+      b('#d8ab64',10,-3,1,5);b('#d8ab64',15,-3,1,5);b('#d8ab64',9,-3,2,1);b('#d8ab64',15,-3,2,1);
+      b('#b77c40',9,1,9,6);b('#f3be6b',10,1,7,5);b('#ffda88',11,1,4,1);
+      b('#3f514a',15,3,2,2);b('#fff6db',15,3,1,1);b('#f7cf86',15,5,5,2);
     }
     c.restore();
   }
@@ -96,7 +162,7 @@
       }
     }
   }
-  const api={START,DISTANCE,FINISH,pokemon,camera,lane,backdrop,sprite,itemSprite};
+  const api={START,DISTANCE,FINISH,pokemon,reconcileChoices,camera,lane,backdrop,sprite,itemSprite};
   if(typeof module==='object'&&module.exports)module.exports=api;
   else root.MarbleSide=api;
 })(globalThis);

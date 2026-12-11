@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f3ed">
   <title>BAAQ MARBLE · 포켓몬 달리기 추첨</title>
-  <link rel="stylesheet" href="style.css?v=20261211-ranks">
+  <link rel="stylesheet" href="style.css?v=20261211-pokemon12">
   <script src="core.js?v=20261211-ranks" defer></script>
   <script src="marble-browser.js" defer></script>
   <script src="race-items.js?v=20261211-ranks" defer></script>
-  <script src="side-scroll.js?v=20261211-pixel" defer></script>
-  <script src="app.js?v=20261211-pixel" defer></script>
+  <script src="side-scroll.js?v=20261211-pokemon12" defer></script>
+  <script src="app.js?v=20261211-pokemon12" defer></script>
 </head>
 <body>
   <header class="header"><a class="brand" href="index.html"><span class="brand-icon">b.</span> BAAQ <span>MARBLE</span></a><span class="edition">작은 구슬, 뜻밖의 행운 <span class="edition-dot"></span> VOL. 01</span></header>
@@ -29,6 +29,15 @@
           <div><label for="draw-count">뽑을 인원</label><select id="draw-count"><option value="1">1명</option></select></div>
           <p id="draw-summary" class="help" aria-live="polite"></p>
         </fieldset>
+        <details class="pokemon-picker" id="pokemon-picker">
+          <summary>포켓몬 선택 <span>12종</span></summary>
+          <p class="help">참가자를 고르고 함께 달릴 포켓몬을 눌러주세요.</p>
+          <label for="pokemon-participant">선택할 참가자</label>
+          <select id="pokemon-participant" aria-describedby="pokemon-selection"></select>
+          <div id="pokemon-grid" class="pokemon-grid" role="group" aria-label="포켓몬 종류"></div>
+          <p id="pokemon-selection" class="help" role="status"></p>
+          <p class="help">같은 포켓몬을 여러 명이 선택해도 좋아요. 당첨 확률은 모두 같아요.</p>
+        </details>
         <button id="start" class="primary" type="button">경주 시작 <span>↗</span></button>
         <p class="fair-note"><span>✳</span> 모든 참가자에게 같은 기회.<br>같은 이름도 각각의 참가자로 추첨됩니다.</p>
       </section>
