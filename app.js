@@ -167,6 +167,16 @@ function draw(){
   drawItems('overlay');
 }
 
+function renderReadyResult(){
+  const last=$('draw-mode').value==='last';
+  const p=document.createElement('p');p.className='result-placeholder';
+  p.textContent=last?'선정 결과를 기다리고 있어요.':'행운의 자리가 비어 있어요.';
+  const s=document.createElement('span');
+  s.textContent=last
+    ? `모두 도착하면 꼴찌부터 ${drawCount}명을 알려드릴게요.`
+    : `포켓몬이 도착하면 1등부터 ${drawCount}명의 당첨자를 알려드릴게요.`;
+  $('result').replaceChildren(p,s);
+}
 function updateOptions(){
   const limit = Math.min(MAX_PARTICIPANTS, Math.max(1, names.length));
   drawCount = normalizeCount(drawCount, limit);
@@ -184,7 +194,7 @@ function updateInput(){
   $('input-error').textContent=names.length>MAX_PARTICIPANTS?'참가자는 최대 100명까지 입력할 수 있어요.':'';
   state='ready';picked=[];progress=0;events=[];lastFeed='';hud('아이템 박스를 지나면 물풍선이나 미끌 젤리가 나와요.');entrants=names.slice(0,100).map((name,i)=>({name,kind:pokemonChoices[i].kind,color:palette[i%palette.length]}));
   $('empty-note').hidden=names.length>0;$('status').textContent='준비 중';$('status').classList.remove('running');$('again').disabled=true;
-  $('result').replaceChildren();const p=document.createElement('p');p.className='result-placeholder';p.textContent='행운의 자리가 비어 있어요.';const s=document.createElement('span');s.textContent='포켓몬이 도착하면 당첨자를 알려드릴게요.';$('result').append(p,s);draw();
+  renderReadyResult();draw();
 }
 function setBusy(busy){$('pokemon-random').disabled=busy || !pokemonChoices.length;$('pokemon-participant').disabled=busy || !pokemonChoices.length;document.querySelectorAll('.pokemon-card').forEach(button=>button.disabled=busy || !pokemonChoices.length);for(const id of ['names','sample','clear','start','draw-mode','draw-count'])$(id).disabled=busy;$('again').disabled=busy;$('skip').hidden=!busy;$('track-note').hidden=busy;}
 function start(){
@@ -200,7 +210,7 @@ function start(){
   $('input-error').textContent='';entrants=names.map((name,i)=>({name,kind:pokemonChoices[i].kind,color:palette[i%palette.length],finish:1,finishAt:finishTimes[i],power:.91+Math.random()*.18}));
   events=MarbleItems.plan(entrants);lastFeed='';hud('출발! 아이템 박스까지 달려요.','collect');
   state='running';renderHistory();progress=0;cameraLeft=0;started=performance.now();duration=reducedMotion.matches?0:8500;currentDuration=duration;setBusy(true);$('empty-note').hidden=true;$('status').textContent='달리는 중';$('status').classList.add('running');
-  $('result').textContent='포켓몬이 달리고 있어요. 잠시 후 당첨자를 알려드릴게요.';
+  $('result').textContent=mode==='last'?'포켓몬이 달리고 있어요. 마지막까지 도착 순서를 확인하고 있어요.':'포켓몬이 달리고 있어요. 잠시 후 당첨자를 알려드릴게요.';
   cancelAnimationFrame(frame);if(!duration){finish();return;}
   if(window.matchMedia('(max-width:620px)').matches) canvas.scrollIntoView({block:'center',behavior:'smooth'});
   frame=requestAnimationFrame(tick);
@@ -211,7 +221,7 @@ function tick(now){const elapsed=Math.min(1,(now-started)/duration);
   updateRaceFeed();draw();if(elapsed>=1)finish();else frame=requestAnimationFrame(tick);}
 function finish(){
   if(state!=='running')return;
-  cancelAnimationFrame(frame);progress=1;state='done';setBusy(false);hud('결승선 도착! 아이템은 연출이고 당첨 확률은 모두 같아요.');$('status').textContent='도착 완료';$('status').classList.remove('running');
+  cancelAnimationFrame(frame);progress=1;state='done';setBusy(false);hud('결승선 도착! 아이템은 연출이고 선정 확률은 모두 같아요.');$('status').textContent='도착 완료';$('status').classList.remove('running');
   const mode = $('draw-mode').value;
   const summary=document.createElement('p');summary.className='selection-summary';
   summary.textContent=`${names.length}명 중 ${picked.length}명 선정 · ${mode === 'last' ? '꼴찌부터' : '1등부터'}`;
@@ -279,8 +289,8 @@ $('pokemon-random').addEventListener('click',()=>{
 });
 $('pokemon-participant').addEventListener('change',renderPokemonPicker);
 $('names').addEventListener('input',updateInput);$('start').addEventListener('click',start);$('again').addEventListener('click',start);$('skip').addEventListener('click',finish);
-$('draw-mode').addEventListener('change',()=>{updateOptions();saveState();});
-$('draw-count').addEventListener('change',()=>{drawCount=Number($('draw-count').value);updateOptions();saveState();});
+$('draw-mode').addEventListener('change',updateInput);
+$('draw-count').addEventListener('change',()=>{drawCount=Number($('draw-count').value);updateInput();});
 $('sample').addEventListener('click',()=>{$('names').value='김바악\n이행운\n박구슬\n최럭키\n정반짝\n윤두근';updateInput();});
 $('clear').addEventListener('click',()=>{$('names').value='';updateInput();$('names').focus();});
 $('history-clear').addEventListener('click',()=>{

@@ -10,7 +10,7 @@
   <script src="marble-browser.js" defer></script>
   <script src="race-items.js?v=20261211-ranks" defer></script>
   <script src="side-scroll.js?v=20261211-random-pokemon" defer></script>
-  <script src="app.js?v=20261211-random-pokemon" defer></script>
+  <script src="app.js?v=20261211-result-copy" defer></script>
 </head>
 <body>
   <header class="header"><a class="brand" href="index.html"><span class="brand-icon">b.</span> BAAQ <span>MARBLE</span></a><span class="edition">작은 구슬, 뜻밖의 행운 <span class="edition-dot"></span> VOL. 01</span></header>
@@ -49,7 +49,7 @@
         <div class="track-footer"><span><i class="live-dot"></i> ITEM RACE</span><button id="skip" class="text-button" type="button" hidden>바로 결과 보기 →</button><span id="track-note">결승선에서 만나요</span></div>
         <div class="race-items"><p id="race-feed" role="status" aria-atomic="true">아이템 박스를 지나면 물풍선이나 미끌 젤리가 나와요.</p><ul class="race-legend" aria-label="레이스 아이템"><li class="bubble">물풍선 · 맞으면 감속</li><li class="slime">미끌 젤리 · 밟으면 감속</li></ul></div>
       </section>
-      <section class="panel result" aria-labelledby="result-title"><div class="result-label"><span class="step">03</span><h2 id="result-title">추첨 결과</h2></div><div id="result" role="status" aria-live="polite" aria-atomic="true"><p class="result-placeholder">행운의 자리가 비어 있어요.</p><span>포켓몬이 도착하면 당첨자를 알려드릴게요.</span></div><button id="again" class="secondary" type="button" disabled>다시 뽑기 ↗</button></section>
+      <section class="panel result" aria-labelledby="result-title"><div class="result-label"><span class="step">03</span><h2 id="result-title">추첨 결과</h2></div><div id="result" role="status" aria-live="polite" aria-atomic="true"><p class="result-placeholder">추첨 결과를 기다리고 있어요.</p><span>경주가 끝나면 선정 결과를 알려드릴게요.</span></div><button id="again" class="secondary" type="button" disabled>다시 뽑기 ↗</button></section>
     </div>
     <section class="panel history" aria-labelledby="history-title">
       <div class="section-top"><h2 id="history-title"><span class="step">04</span> 추첨 기록</h2><button type="button" id="history-clear" class="text-button muted" disabled>기록 지우기</button></div>
