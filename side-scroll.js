@@ -79,7 +79,24 @@
     }
     c.restore();
   }
-  const api={START,DISTANCE,FINISH,pokemon,camera,lane,backdrop,sprite};
+  // Pixel-art items use the same hard-edged rendering as the racers.
+  const itemPixels = {"crate":["....ooooooo....","...owwwwwwoo...","..owllwllwwoo..",".owwllllllwsoo.","owmmmmmmmmwwsso","owmllwwllmmxsso","owmlwwwwlmmxsso","owmmmmwwlmmxsso","owmmmmwlmmmxsso","owmmmmwmmmmxsso","owmmmmmmmmmxsso","owmmmmwmmmmxsso","owmmmmwmmmmxsso","owxxxxxxxxxxsso",".ooooooooooooo."],"balloon":[".....ooooo.....","...oowwwmsoo...","..owwwwmmmmsso.",".owwwmmmmmmssso",".owwmmllmmmssso",".owmmlmmlmmssso",".owmmmmmmsmssso","..ommmmmsmssxo.","..oommmsssxxo..","....oosxxoo....",".....oxxo......",".....owso......","....owwsso.....","....oooooo....."],"gel":[".....ooo.........","....owwoo....oo..","...owwwmoo..owso.",".oowmmwwmmooommo.","owwmmlmlmmmwmmsoo","ommmllmmmmmmsmsso","ooxxxxxsssxxxssxo","..oooooooooooooo."],"water":["...w....w...","w..m....m..w",".m.mw..wm.m.","..owmmmmwo..","...mwwwwm...","..wmmmmmmw..",".m.mw..wm.m.","w..........w"],"goo":[".w.........w.","..m...w...m..","...m..m..m...",".w..wmmmw..w.","..mmmmmwmmm..","...wmmmmmw...",".....www....."]};
+  const itemColors = {"crate":["#3a2b55","#fff0a4","#fbcc60","#bd79e4","#69419f","#9250b1"],"balloon":["#214065","#eefcfc","#a1edeb","#50c2df","#357ab2","#275692"],"gel":["#294b3e","#f4f9b1","#bce575","#81c653","#4c8f46","#3e6d48"],"water":["#214065","#f7ffff","#a1edeb","#50c2df","#357ab2","#275692"],"goo":["#294b3e","#f4f9b1","#bce575","#81c653","#4c8f46","#3e6d48"]};
+  function itemSprite(c, kind, x, y, size = 2) {
+    const rows = itemPixels[kind], colors = itemColors[kind];
+    const left = Math.round(x - rows[0].length * size / 2);
+    const top = Math.round(y - rows.length * size / 2);
+    for (let r = 0; r < rows.length; r++) {
+      for (let col = 0; col < rows[r].length;) {
+        const cell = rows[r][col], start = col++;
+        while (rows[r][col] === cell) col++;
+        if (cell === '.') continue;
+        c.fillStyle = colors['owlmsx'.indexOf(cell)];
+        c.fillRect(left + start * size, top + r * size, (col - start) * size, size);
+      }
+    }
+  }
+  const api={START,DISTANCE,FINISH,pokemon,camera,lane,backdrop,sprite,itemSprite};
   if(typeof module==='object'&&module.exports)module.exports=api;
   else root.MarbleSide=api;
 })(globalThis);

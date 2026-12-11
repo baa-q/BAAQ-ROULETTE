@@ -60,69 +60,63 @@ function ballPoint(index, t) {
   const pos=position(MarbleItems.distance(entrants[index],index,t,events),index);
   return pos;
 }
-function itemBox(x, y, color, scale=1) {
-  ctx.save(); ctx.translate(x,y); ctx.rotate(Math.PI/4); ctx.scale(scale,scale);
-  ctx.fillStyle=color; ctx.strokeStyle='#fff9ec'; ctx.lineWidth=2;
-  ctx.fillRect(-8,-8,16,16); ctx.strokeRect(-8,-8,16,16); ctx.restore();
-  ctx.font='bold 10px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle';
-  ctx.fillStyle='#fff'; ctx.fillText('?',x,y); ctx.textBaseline='alphabetic';
-}
 function drawItems(layer) {
-  // The checkpoints and items are cartoon animation only; the random result is separate.
+  const paint = (kind,x,y,size=2) => MarbleSide.itemSprite(ctx,kind,x,y,size);
+  const snap = (color,x,y,size) => {
+    ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),size,size);
+  };
   if (state === 'ready' && layer === 'track') {
-    for (const p of [.20,.43,.64,.82]) {
-      const q=position(p); itemBox(q.x,q.y-9,'#7859b8',.78);
+    // Keep the first box visible on narrow screens, even before the race starts.
+    for (const p of [.079,.20,.43,.64,.82]) {
+      const q=position(p);paint('crate',q.x,q.y-12,2);
     }
   }
   if (state !== 'running') return;
   for (const e of events) {
-    const from=ballPoint(e.actor, e.use);
-    const target=ballPoint(e.target, progress);
-    const now=MarbleItems.phase(progress,e);
-    const color=e.kind==='bubble'?'#008fbd':'#56862e';
+    const from=ballPoint(e.actor,e.use), target=ballPoint(e.target,progress);
+    const phase=MarbleItems.phase(progress,e);
+    const bubble=e.kind==='bubble', item=bubble?'balloon':'gel';
     if (layer==='track' && progress < e.collect && progress >= e.collect-.13) {
-      const box=ballPoint(e.actor,e.collect); itemBox(box.x,box.y,color);
+      const box=ballPoint(e.actor,e.collect);paint('crate',box.x,box.y-13,2);
     }
-    if (layer==='track' && e.kind==='slime' && (now==='use' || now==='hit')) {
+    if (layer==='track' && !bubble && (phase==='use' || phase==='hit')) {
       const spot=ballPoint(e.target,e.hit);
-      ctx.save(); ctx.translate(spot.x,spot.y); ctx.rotate(-.22);
-      ctx.fillStyle='#74a83299'; ctx.strokeStyle='#52762d';ctx.lineWidth=1.4;
-      ctx.beginPath();ctx.ellipse(0,0,19,8,0,0,Math.PI*2);ctx.fill();ctx.stroke();
-      ctx.beginPath();ctx.ellipse(-7,-2,7,2.7,0,0,Math.PI*2);
-      ctx.fillStyle='#d1ec92';ctx.fill();ctx.restore();
+      paint('gel',spot.x,spot.y+4,phase==='hit' && progress-e.hit>.06?1:2);
     }
     if (layer!=='overlay') continue;
-    if (now==='collect') {
-      const actor=ballPoint(e.actor,progress); itemBox(actor.x,actor.y-42,color,.82);
+    if (phase==='collect') {
+      const actor=ballPoint(e.actor,progress);
+      const bob=2*Math.round(Math.sin((progress-e.collect)*110));
+      paint(item,actor.x,actor.y-45+bob);
+      snap('#fff5ba',actor.x-20,actor.y-47+bob,3);
+      snap('#fff5ba',actor.x+17,actor.y-54+bob,2);
     }
-    if (e.kind==='bubble' && now==='use') {
+    if (bubble && phase==='use') {
       const t=(progress-e.use)/(e.hit-e.use);
-      const x=from.x+(target.x-from.x)*t;
-      const y=from.y-13+(target.y-from.y)*t-Math.sin(Math.PI*t)*22;
-      ctx.beginPath();ctx.moveTo(from.x,from.y-13);ctx.quadraticCurveTo((from.x+x)/2,(from.y+y)/2-14,x,y);
-      ctx.strokeStyle='#43b8d77d';ctx.lineWidth=3;ctx.stroke();
-      ctx.beginPath();ctx.arc(x,y,10,0,Math.PI*2);ctx.fillStyle='#82dcf3a9';ctx.fill();
-      ctx.strokeStyle='#007fa7';ctx.lineWidth=2;ctx.stroke();
-      ctx.beginPath();ctx.arc(x-3,y-3,2.8,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();
+      const flight=p=>({
+        x:from.x+(target.x-from.x)*p,
+        y:from.y-13+(target.y-from.y)*p-Math.sin(Math.PI*p)*24
+      });
+      for(let i=3;i>0;i--){
+        const trail=flight(Math.max(0,t-.055*i));
+        snap(i===1?'#d9fff6':'#81cde2',trail.x,trail.y,5-i);
+      }
+      const ball=flight(t);
+      paint('balloon',ball.x,ball.y,2);
     }
-    if (now==='hit') {
-      const age=(progress-e.hit)/.12;
-      ctx.save();ctx.globalAlpha=1-age*.78;
-      ctx.strokeStyle=color;ctx.lineWidth=2.5;
-      if (e.kind==='bubble') {
-        ctx.beginPath();ctx.arc(target.x,target.y-12,15+age*5,0,Math.PI*2);
-        ctx.fillStyle='#8fe7ff65';ctx.fill();ctx.stroke();
+    if (phase==='hit' && target.x>=-24 && target.x<=width+24) {
+      const age=Math.min(1,(progress-e.hit)/.12);
+      ctx.save();ctx.globalAlpha=1-age*.82;
+      paint(bubble?'water':'goo',target.x,target.y-13,age<.35?3:2);
+      for (const [dx,dy] of [[-7,-5],[8,-6],[-5,3],[5,1],[-2,-9]]) {
+        const gap=2+Math.round(age*2);
+        snap(bubble?'#60b2d8':'#76a34d',target.x+dx*gap,target.y-14+dy*gap,age<.55?4:2);
       }
-      for (let i=0;i<7;i++) {
-        const a=i*Math.PI*2/7;
-        const r=12+age*23;
-        ctx.beginPath();
-        ctx.moveTo(target.x+Math.cos(a)*r,target.y+Math.sin(a)*r);
-        ctx.lineTo(target.x+Math.cos(a)*(r+5),target.y+Math.sin(a)*(r+5));ctx.stroke();
-      }
-      ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.fillStyle=color;
-      const x=Math.max(31,Math.min(width-31,target.x));
-      ctx.fillText('감속!',x,target.y-24-age*7);ctx.restore();
+      ctx.font='bold 11px monospace';ctx.textAlign='center';
+      const x=Math.max(26,Math.min(width-26,target.x)), y=target.y-31-Math.round(age*8);
+      ctx.lineWidth=3;ctx.strokeStyle='#fff5df';ctx.strokeText('감속!',x,y);
+      ctx.fillStyle=bubble?'#245886':'#3f6341';ctx.fillText('감속!',x,y);
+      ctx.restore();
     }
   }
 }
