@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f3ed">
   <title>BAAQ MARBLE · 포켓몬 달리기 추첨</title>
-  <link rel="stylesheet" href="style.css?v=20261211-handicap">
+  <link rel="stylesheet" href="style.css?v=20261211-minimap">
   <script src="core.js?v=20261211-ranks" defer></script>
   <script src="marble-browser.js" defer></script>
   <script src="race-items.js?v=20261211-item-cadence" defer></script>
-  <script src="side-scroll.js?v=20261211-handicap" defer></script>
-  <script src="app.js?v=20261211-gel-flight" defer></script>
+  <script src="side-scroll.js?v=20261211-minimap" defer></script>
+  <script src="app.js?v=20261211-minimap" defer></script>
 </head>
 <body>
   <header class="header"><a class="brand" href="index.html"><span class="brand-icon">b.</span> BAAQ <span>MARBLE</span></a><span class="edition">작은 구슬, 뜻밖의 행운 <span class="edition-dot"></span> VOL. 01</span></header>
@@ -46,7 +46,7 @@
       </section>
       <section class="panel race" aria-labelledby="race-title">
         <div class="section-top"><h2 id="race-title"><span class="step">02</span> 포켓몬 아이템 레이스</h2><span id="status" class="status">준비 중</span></div>
-        <div class="canvas-wrap"><canvas id="track" role="img" aria-label="포켓몬이 달리는 횡스크롤 경주 트랙. 추첨 상태와 결과는 아래 텍스트로도 제공됩니다."></canvas><div id="empty-note" class="empty-note"><span>READY, SET, GO!</span><p>참가자를 넣으면 포켓몬이 출발선에 서요.</p></div><section id="finish-reactions" class="finish-reactions" aria-label="완주한 포켓몬들의 말풍선" tabindex="0" hidden></section></div>
+        <div class="canvas-wrap"><canvas id="track" role="img" aria-label="포켓몬이 달리는 횡스크롤 경주 트랙. 추첨 상태와 결과는 아래 텍스트로도 제공됩니다."></canvas><div id="empty-note" class="empty-note"><span>READY, SET, GO!</span><p>참가자를 넣으면 포켓몬이 출발선에 서요.</p></div><aside id="race-minimap" class="race-minimap" aria-label="전체 경주 미니맵"><h3 id="minimap-title">선두 추적</h3><canvas id="minimap-canvas" role="img" aria-label="전체 트랙의 주자 위치"></canvas><p id="minimap-status">참가자를 입력해주세요</p><p class="minimap-key">주황 점: 추적 주자 · 파란 틀: 현재 시야</p></aside><section id="finish-reactions" class="finish-reactions" aria-label="완주한 포켓몬들의 말풍선" tabindex="0" hidden></section></div>
         <div class="track-footer"><span><i class="live-dot"></i> ITEM RACE</span><span id="race-time" role="timer" aria-label="경주 진행 시간">0 / 10초</span><button id="skip" class="text-button" type="button" hidden>바로 결과 보기 →</button><span id="track-note">결승선에서 만나요</span></div>
         <div class="race-items"><p id="race-feed" role="status" aria-atomic="true">1~3초마다 아이템 등장! 물풍선과 미끌 젤리를 조심하세요.</p><ul class="race-legend" aria-label="레이스 아이템"><li class="bubble">물풍선 · 맞으면 감속</li><li class="slime">미끌 젤리 · 밟으면 감속</li></ul></div>
       </section>

@@ -143,12 +143,51 @@ function updateRaceFeed() {
   if (phase==='hit') hud(target+(event.kind==='bubble'?' · 물풍선에 맞아 감속!':' · 젤리에 미끄러져 감속!'),'hit');
 }
 
+
+function drawMinimap(positions,racers,focus){
+  const panel=$('race-minimap');panel.hidden=state==='done'||!entrants.length;
+  const map=$('minimap-canvas'),box=map.getBoundingClientRect();
+  if(!box.width||!box.height)return;
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  if(map.width!==Math.round(box.width*dpr)||map.height!==Math.round(box.height*dpr)){
+    map.width=Math.round(box.width*dpr);map.height=Math.round(box.height*dpr);
+  }
+  const mc=map.getContext('2d');mc.setTransform(dpr,0,0,dpr,0,0);
+  const w=box.width,h=box.height,pad=9,span=w-pad*2;
+  const data=MarbleSide.minimapState(positions,cameraLeft,width,track.distance,$('draw-mode').value);
+  mc.clearRect(0,0,w,h);
+  mc.fillStyle='#e9dfc6';mc.fillRect(pad,16,span,39);
+  for(let row=0;row<6;row++){
+    mc.fillStyle='#d5c9aa';mc.fillRect(pad,20+row*6,span,1);
+  }
+  const left=pad+data.left*span,right=pad+data.right*span;
+  mc.fillStyle='#719acb30';mc.fillRect(left,15,Math.max(2,right-left),41);
+  mc.strokeStyle='#4878ae';mc.lineWidth=1.5;mc.strokeRect(left,15,Math.max(2,right-left),41);
+  const ordered=data.points.map((p,i)=>({p,i})).sort((a,b)=>(a.i===data.focus)-(b.i===data.focus));
+  for(const {p,i} of ordered){
+    const x=pad+p*span,y=20+(i%6)*6;
+    mc.beginPath();mc.arc(x,y,i===data.focus?3.5:2.3,0,Math.PI*2);
+    mc.fillStyle=i===data.focus?'#e66339':palette[i%palette.length];mc.fill();
+    mc.lineWidth=i===data.focus?1.5:1;mc.strokeStyle=i===data.focus?'#623c22':'#ffffff';mc.stroke();
+  }
+  mc.font='9px system-ui';mc.fillStyle='#64705a';mc.textAlign='left';mc.fillText('출발',pad,10);
+  mc.textAlign='right';mc.fillText('결승',w-pad,10);
+  const mode=$('draw-mode').value==='last'?'꼴찌 추적':'선두 추적';
+  const name=focus>=0&&racers[focus]?.name?racers[focus].name:'';
+  const title=mode+(name?' · '+name:'');
+  if($('minimap-title').textContent!==title)$('minimap-title').textContent=title;
+  const text=positions.length?'완주 '+data.finished+'/'+positions.length+'명 · 화면 밖 '+data.offscreen+'명':'참가자를 입력해주세요';
+  if($('minimap-status').textContent!==text)$('minimap-status').textContent=text;
+  map.setAttribute('aria-label','전체 트랙 위치. 주황색 점은 추적 주자, 파란 테두리는 현재 시야. '+text);
+}
+
 function draw(){
   if(!width||!height)return;
   const racers=entrants.length?entrants:MarbleSide.pokemon.map((_,kind)=>({name:'',kind}));
   const positions=racers.map((ball,i)=>state==='ready'?0:MarbleItems.distance(ball,i,progress,events));
   const leader=Math.max(0,...positions);
-  const view=MarbleSide.camera(leader,width,track.distance);
+  const focus=MarbleSide.focusIndex(positions,$('draw-mode').value);
+  const view=MarbleSide.camera(focus>=0?positions[focus]:0,width,track.distance,$('draw-mode').value);
   cameraLeft=state==='running'?cameraLeft+(view-cameraLeft)*.28:view;
   MarbleSide.backdrop(ctx,width,height,cameraLeft,leader,track.distance);
   drawItems('track');
@@ -163,7 +202,7 @@ function draw(){
     const wobble=hit?Math.sin(couple*1.6):0;
     const pixels=width<400?(racers.length>14?1.55:2):racers.length>25?1.8:2.55;
     MarbleSide.sprite(ctx,ball.kind ?? i%MarbleSide.pokemon.length,point,pixels,stride,wobble);
-    const named=ball.name&&(state==='done'&&picked.some(pick=>pick.index===i)||racers.length<=12);
+    const named=ball.name&&(state==='done'&&picked.some(pick=>pick.index===i)||racers.length<=12||i===focus);
     if(named){
       ctx.textAlign='center';ctx.font='bold 11px system-ui';
       const name=Array.from(ball.name);
@@ -174,6 +213,7 @@ function draw(){
     }
   }
   drawItems('overlay');
+  drawMinimap(entrants.length?positions:[],racers,entrants.length?focus:-1);
 }
 
 

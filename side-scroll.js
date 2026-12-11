@@ -20,7 +20,24 @@
     return names.slice(0,100).map((name,i)=>({name,kind:queues.get(name)?.shift() ?? i%pokemon.length}));
   }
 
-  const camera=(leader,width,distance=DISTANCE)=>Math.max(0,Math.min(START+distance+Math.max(105,width*.27)-width,START+distance*leader-width*.62));
+  const camera=(focus,width,distance=DISTANCE,mode='first')=>Math.max(0,Math.min(START+distance+Math.max(105,width*.27)-width,START+distance*focus-width*(mode==='last'?.38:.62)));
+
+  function focusIndex(positions,mode='first'){
+    if(!positions.length)return -1;
+    const target=mode==='last'?Math.min(...positions):Math.max(...positions);
+    return positions.indexOf(target);
+  }
+  function minimapState(positions,cam,width,distance=DISTANCE,mode='first'){
+    const clamp=n=>Math.max(0,Math.min(1,n));
+    const points=positions.map(clamp);
+    return {
+      points,focus:focusIndex(points,mode),
+      left:clamp((cam-START)/distance),right:clamp((cam+width-START)/distance),
+      finished:points.filter(p=>p>=1).length,
+      offscreen:points.filter(p=>START+p*distance<cam || START+p*distance>cam+width).length
+    };
+  }
+
   function lane(i,n,height){
     const depth=Math.min(6,Math.max(2,n));
     return height*(.54+(.32*(i%depth)/(depth-1)))+Math.floor(i/depth)%3*2;
@@ -64,10 +81,6 @@
       }
       c.font='bold 10px monospace';c.textAlign='center';c.fillStyle='#4e583a';c.fillText(title,x+7,ground-27);
     }
-    const trackWidth=Math.min(130,w*.38), x=w-trackWidth-13;
-    rect('#f5fff3',x-4,10,trackWidth+8,18);
-    rect('#a5c5b4',x,17,trackWidth,4);rect('#398252',x,17,trackWidth*leader,4);
-    rect('#e68a37',x+trackWidth*leader-2,15,5,8);
   }
   function sprite(c,kind,point,pixels,stride,stagger,clock){
     const x=point.x,y=point.y;
@@ -185,7 +198,7 @@
     return {text:choices[Math.abs(Math.trunc(variant))%choices.length],tone:(last?!selected:selected)?'happy':'sad'};
   }
 
-  const api={START,DISTANCE,FINISH,RUN_SECONDS,trackSpec,pokemon,reaction,reconcileChoices,camera,lane,backdrop,sprite,itemSprite};
+  const api={START,DISTANCE,FINISH,RUN_SECONDS,trackSpec,focusIndex,minimapState,pokemon,reaction,reconcileChoices,camera,lane,backdrop,sprite,itemSprite};
   if(typeof module==='object'&&module.exports)module.exports=api;
   else root.MarbleSide=api;
 })(globalThis);

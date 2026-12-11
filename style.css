@@ -71,3 +71,11 @@
 .finish-reaction>span{font-size:10px;color:#6b7461}
 .finish-reaction[data-selected="true"]>span{font-weight:750;color:#a34b2f}
 @media(max-width:620px){.finish-reactions{padding:12px}.finish-reaction-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 10px}.finish-bubble{font-size:11px}}
+
+/* Course overview stays above the scenery, below the finish reactions. */
+.race-minimap{position:absolute;z-index:1;top:10px;right:10px;width:200px;max-width:60%;padding:9px 10px 7px;background:#fffef8ed;border:1px solid #b4c3a5;border-radius:9px;box-shadow:0 2px 5px #38552b14;pointer-events:none}
+.race-minimap h3{margin:0 0 3px;font-size:11px;color:#42613b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.race-minimap canvas{position:static;display:block;width:100%;height:60px}
+.race-minimap p{font-size:9px;line-height:1.5;color:#63705b;margin:0;white-space:nowrap}
+.race-minimap .minimap-key{color:#5e7d9d;font-size:8px;margin-top:2px}
+@media(max-width:620px){.race-minimap{top:7px;right:7px;width:174px;padding:7px 8px 5px}}

@@ -37,3 +37,32 @@ test('all 12 characters have distinct finite drawings in idle, running and hit p
   }
   assert.equal(new Set(drawings).size,12);
 });
+
+test('camera focus follows the leader for first and trailer for last, including finishers',()=>{
+ assert.equal(side.focusIndex([.4,.8,.2],'first'),1);
+ assert.equal(side.focusIndex([.4,.8,.2],'last'),2);
+ assert.equal(side.focusIndex([1,.8,.2],'last'),2);
+ assert.equal(side.focusIndex([1,.8,.2],'first'),0);
+ assert.equal(side.focusIndex([],'last'),-1);
+ for(const width of [280,390,1024])for(const seconds of [10,60]){
+  const d=side.trackSpec(seconds).distance,positions=[.1,.9,.5];
+  const front=side.camera(positions[side.focusIndex(positions,'first')],width,d);
+  const rear=side.camera(positions[side.focusIndex(positions,'last')],width,d,'last');
+  assert.ok(rear<front);
+  for(const [index,cam] of [[1,front],[0,rear]]){
+   const x=side.START+d*positions[index]-cam;assert.ok(x>=0&&x<=width);
+  }
+ }
+});
+test('minimap shows all racers, offscreen counts and bounded actual viewport',()=>{
+ const positions=[0,.1,.2,.7,1],d=side.trackSpec(60).distance;
+ const cam=side.START+.1*d,width=d*.15;
+ const map=side.minimapState(positions,cam,width,d,'last');
+ assert.equal(map.points.length,positions.length);
+ assert.equal(map.focus,0);assert.equal(map.finished,1);assert.equal(map.offscreen,3);
+ assert.ok(Math.abs(map.left-.1)<1e-9);assert.ok(Math.abs(map.right-.25)<1e-9);
+ for(const left of [0,side.camera(1,390,d)]){
+  const edge=side.minimapState(Array(100).fill(.5),left,390,d,'first');
+  assert.ok(edge.left>=0&&edge.right<=1&&edge.right>=edge.left);assert.equal(edge.points.length,100);
+ }
+});
