@@ -4,7 +4,7 @@ const path = require('node:path');
 const root = path.join(__dirname, '..');
 const files = {
   '/': 'index.html', '/index.html': 'index.html', '/style.css': 'style.css',
-  '/core.js': 'core.js', '/marble-browser.js': 'marble-browser.js', '/race-items.js': 'race-items.js', '/app.js': 'app.js'
+  '/core.js': 'core.js', '/marble-browser.js': 'marble-browser.js', '/race-items.js': 'race-items.js', '/side-scroll.js': 'side-scroll.js', '/app.js': 'app.js'
 };
 const types = {'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8'};
 const port = Number(process.argv[2] || 8000);

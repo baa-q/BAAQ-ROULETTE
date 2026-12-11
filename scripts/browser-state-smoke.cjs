@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
-const files = new Set(['index.html', 'style.css', 'core.js', 'marble-browser.js', 'race-items.js', 'app.js']);
+const files = new Set(['index.html', 'style.css', 'core.js', 'marble-browser.js', 'race-items.js', 'side-scroll.js', 'app.js']);
 const server = http.createServer((req, res) => {
   let name = new URL(req.url, 'http://localhost').pathname.slice(1) || 'index.html';
   if (!files.has(name)) { res.writeHead(404).end(); return; }
