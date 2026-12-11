@@ -21,6 +21,10 @@ try{
   assert.equal(await page.locator('#race-seconds').isDisabled(),true);
   const spec=await page.evaluate(()=>({duration,distance:track.distance}));
   assert.equal(spec.duration,seconds*1000);
+  const itemSchedule=await page.evaluate(()=>events.map(e=>e.collect*duration/1000));
+  assert.equal(itemSchedule[0],1);
+  if(seconds===60){assert.ok(itemSchedule.length>=17);assert.ok(itemSchedule.at(-1)>45);}
+  for(let i=1;i<itemSchedule.length;i++)assert.ok(itemSchedule[i]-itemSchedule[i-1]>=1-1e-8);
   assert.ok(Math.abs(spec.distance-2140*seconds/8.5)<1e-8);
   await page.clock.fastForward(seconds*1000-1000);
   assert.equal(await page.locator('#status').innerText(),'달리는 중');

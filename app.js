@@ -124,7 +124,7 @@ function drawItems(layer) {
   }
 }
 function updateRaceFeed() {
-  const event = events.find(e=>MarbleItems.phase(progress,e));
+  const event = events.filter(e=>MarbleItems.phase(progress,e)).at(-1);
   const phase = event ? MarbleItems.phase(progress,event) : '';
   const key = event ? event.kind + event.hit + phase : '';
   if (key===lastFeed) return;
@@ -226,7 +226,7 @@ function updateInput(){
   updateOptions();renderPokemonPicker();saveState();
   $('input-error').textContent=names.length>MAX_PARTICIPANTS?'참가자는 최대 100명까지 입력할 수 있어요.':'';
   $('finish-reactions').hidden=true;$('finish-reactions').replaceChildren();
-  state='ready';picked=[];progress=0;events=[];lastFeed='';hud('아이템 박스를 지나면 물풍선이나 미끌 젤리가 나와요.');entrants=names.slice(0,100).map((name,i)=>({name,kind:pokemonChoices[i].kind,color:palette[i%palette.length]}));
+  state='ready';picked=[];progress=0;events=[];lastFeed='';hud('1~3초마다 아이템 등장! 물풍선과 미끌 젤리를 조심하세요.');entrants=names.slice(0,100).map((name,i)=>({name,kind:pokemonChoices[i].kind,color:palette[i%palette.length]}));
   $('empty-note').hidden=names.length>0;$('status').textContent='준비 중';$('status').classList.remove('running');$('again').disabled=true;
   renderReadyResult();draw();
 }

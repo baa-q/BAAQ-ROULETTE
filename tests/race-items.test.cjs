@@ -5,7 +5,8 @@ const {plan,distance,phase,finishTime,finishOrder}=require('../race-items.js');
 test('items have ordered phases and target another racer',()=>{
  const racers=Array.from({length:12},(_,i)=>({power:1,finish:1,finishAt:.88+.04*i/11}));
  const events=plan(racers,()=>.45);
- assert.deepEqual(events.map(e=>e.kind),['bubble','slime','bubble','slime']);
+ assert.ok(events.length>=3);
+ assert.ok(events.every((e,i)=>e.kind===(i%2===0?'bubble':'slime')));
  for(const e of events){
   assert.notEqual(e.actor,e.target);
   assert.equal(phase(e.collect,e),'collect');assert.equal(phase(e.use,e),'use');
@@ -85,5 +86,47 @@ test('finish reaction groups have three selected and six other variants with mod
   assert.equal(new Set(choices.map(row=>row.text)).size,count);
   assert.ok(choices.every(row=>row.tone===((mode==='last'?!selected:selected)?'happy':'sad')));
   assert.deepEqual(reaction(mode,selected,count),choices[0]);
+ }
+});
+
+test('item cadence uses real seconds throughout long races, not four fixed rounds',()=>{
+ const racers=Array.from({length:12},(_,i)=>({power:1,finish:1,finishAt:.88+.04*i/11}));
+ for(const seconds of [10,20,30,60]){
+  for(const roll of [0,.4,.84,.9,.999]){
+   const events=plan(racers,()=>roll,seconds*1000);
+   assert.equal(events[0].collect*seconds,1);
+   assert.ok(events.length>=Math.floor((seconds*.88-1.9)/3)+1);
+   for(let i=1;i<events.length;i++){
+    const gap=(events[i].collect-events[i-1].collect)*seconds;
+    assert.ok(gap>=1-1e-8&&gap<=3+1e-8);
+   }
+   for(const e of events){
+    assert.ok(Math.abs((e.use-e.collect)*seconds-.45)<1e-8);
+    assert.ok(Math.abs((e.hit-e.collect)*seconds-.9)<1e-8);
+    assert.ok((e.hit+.12*e.scale)*seconds<seconds);
+   }
+  }
+ }
+ assert.ok(plan(racers,()=>.4,60000).length>30);
+ assert.ok(plan(racers,()=>.4,60000).at(-1).collect*60>50);
+});
+test('dense events retain penalties and never target an already finished racer or exceed the runtime',()=>{
+ for(const count of [2,6,100])for(const seconds of [10,20,30,60])for(const roll of [0,.4,.99]){
+  const racers=Array.from({length:count},(_,i)=>({power:.91+(i%19)/100,finish:1,finishAt:.88+.04*i/(count-1)}));
+  const events=plan(racers,()=>roll,seconds*1000);
+  const previous=[];
+  for(const e of events){
+   assert.ok(distance(racers[e.target],e.target,e.hit,previous)<1);
+   assert.ok(distance(racers[e.actor],e.actor,e.hit,previous)<1);
+   previous.push(e);
+  }
+  for(let i=0;i<count;i++){
+   assert.ok(finishTime(racers[i],i,events)<=1);
+   let last=0;
+   for(let step=0;step<=1000;step++){
+    const current=distance(racers[i],i,step/1000,events);
+    assert.ok(current>=last-1e-12);last=current;
+   }
+  }
  }
 });

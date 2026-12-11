@@ -1,11 +1,5 @@
 (function (root) {
   'use strict';
-  const rounds = [
-    { kind: 'bubble', collect: .16, use: .225, hit: .31 },
-    { kind: 'slime', collect: .36, use: .425, hit: .505 },
-    { kind: 'bubble', collect: .57, use: .64, hit: .715 },
-    { kind: 'slime', collect: .75, use: .78, hit: .80 },
-  ];
   const clamp = n => Math.max(0, Math.min(1, n));
   const base = (ball, t) => Math.pow(Math.max(0,t) / (ball.finishAt ?? 1), ball.power) * ball.finish;
   function slowAt(t, hit, scale = 1) {
@@ -19,21 +13,34 @@
     return clamp(base(ball, t) - events.reduce((lag, e) =>
       lag + (e.target === index ? slowAt(t, e.hit, e.scale) : 0), 0));
   }
+
   function plan(entrants, random = Math.random, duration = 8500) {
-    const scale = 8500 / Math.max(8500, duration);
     if (entrants.length < 2) return [];
-    let lastTarget = -1;
+    const runtime=Math.max(8500,duration),scale=8500/runtime;
     const events=[];
-    for (const round of rounds) {
-      const order = entrants.map((ball, i) => ({i, p:distance(ball,i,round.hit,events)}))
-        .sort((a,b) => a.p-b.p || a.i-b.i);
-      const pairs = order.slice(0, -1).map((entry, i) => round.kind === 'bubble'
-        ? [entry.i, order[i+1].i] : [order[i+1].i, entry.i]);
-      const alternatives = pairs.filter(pair => pair[1] !== lastTarget);
-      const pool = alternatives.length ? alternatives : pairs;
-      const [actor, target] = pool[Math.floor(random()*pool.length)];
-      lastTarget=target;
-      events.push({...round, collect:round.hit-(round.hit-round.collect)*scale, use:round.hit-(round.hit-round.use)*scale, scale, actor, target});
+    let lastTarget=-1,spawnMs=1000,round=0;
+    // Schedule in wall-clock seconds, not fractions of the course.
+    // Leave enough time for the last throw and slowdown before the finish.
+    while(spawnMs<=runtime-2400){
+      const kind=round++%2===0?'bubble':'slime';
+      const event={kind,collect:spawnMs/runtime,use:(spawnMs+450)/runtime,hit:(spawnMs+900)/runtime,scale};
+      const order=entrants.map((ball,i)=>({i,p:distance(ball,i,event.hit,events)}))
+        .filter(row=>row.p<1).sort((a,b)=>a.p-b.p || a.i-b.i);
+      const pairs=order.slice(0,-1).map((entry,i)=>kind==='bubble'
+        ? [entry.i,order[i+1].i] : [order[i+1].i,entry.i]);
+      // Never cancel an existing penalty or force a late racer to teleport.
+      // Only target racers who can still finish within the chosen runtime.
+      const eligible=pairs.filter(([actor,target])=>
+        distance(entrants[target],target,1,[...events,{...event,actor,target}])>=1);
+      const alternatives=eligible.filter(pair=>pair[1]!==lastTarget);
+      const pool=alternatives.length?alternatives:eligible;
+      if(pool.length){
+        const [actor,target]=pool[Math.min(pool.length-1,Math.floor(random()*pool.length))];
+        events.push({...event,actor,target});lastTarget=target;
+      }
+      // Usually 1–2 seconds, occasionally 2–3 seconds.
+      const roll=Math.max(0,Math.min(.999999,random()));
+      spawnMs+=1000+(roll<.85?roll/.85:1+(roll-.85)/.15)*1000;
     }
     return events;
   }

@@ -8,9 +8,9 @@
   <link rel="stylesheet" href="style.css?v=20261211-handicap">
   <script src="core.js?v=20261211-ranks" defer></script>
   <script src="marble-browser.js" defer></script>
-  <script src="race-items.js?v=20261211-handicap" defer></script>
+  <script src="race-items.js?v=20261211-item-cadence" defer></script>
   <script src="side-scroll.js?v=20261211-handicap" defer></script>
-  <script src="app.js?v=20261211-handicap" defer></script>
+  <script src="app.js?v=20261211-item-cadence" defer></script>
 </head>
 <body>
   <header class="header"><a class="brand" href="index.html"><span class="brand-icon">b.</span> BAAQ <span>MARBLE</span></a><span class="edition">작은 구슬, 뜻밖의 행운 <span class="edition-dot"></span> VOL. 01</span></header>
@@ -48,7 +48,7 @@
         <div class="section-top"><h2 id="race-title"><span class="step">02</span> 포켓몬 아이템 레이스</h2><span id="status" class="status">준비 중</span></div>
         <div class="canvas-wrap"><canvas id="track" role="img" aria-label="포켓몬이 달리는 횡스크롤 경주 트랙. 추첨 상태와 결과는 아래 텍스트로도 제공됩니다."></canvas><div id="empty-note" class="empty-note"><span>READY, SET, GO!</span><p>참가자를 넣으면 포켓몬이 출발선에 서요.</p></div><section id="finish-reactions" class="finish-reactions" aria-label="완주한 포켓몬들의 말풍선" tabindex="0" hidden></section></div>
         <div class="track-footer"><span><i class="live-dot"></i> ITEM RACE</span><span id="race-time" role="timer" aria-label="경주 진행 시간">0 / 10초</span><button id="skip" class="text-button" type="button" hidden>바로 결과 보기 →</button><span id="track-note">결승선에서 만나요</span></div>
-        <div class="race-items"><p id="race-feed" role="status" aria-atomic="true">아이템 박스를 지나면 물풍선이나 미끌 젤리가 나와요.</p><ul class="race-legend" aria-label="레이스 아이템"><li class="bubble">물풍선 · 맞으면 감속</li><li class="slime">미끌 젤리 · 밟으면 감속</li></ul></div>
+        <div class="race-items"><p id="race-feed" role="status" aria-atomic="true">1~3초마다 아이템 등장! 물풍선과 미끌 젤리를 조심하세요.</p><ul class="race-legend" aria-label="레이스 아이템"><li class="bubble">물풍선 · 맞으면 감속</li><li class="slime">미끌 젤리 · 밟으면 감속</li></ul></div>
       </section>
       <section class="panel result" aria-labelledby="result-title"><div class="result-label"><span class="step">03</span><h2 id="result-title">추첨 결과</h2></div><div id="result" role="status" aria-live="polite" aria-atomic="true"><p class="result-placeholder">추첨 결과를 기다리고 있어요.</p><span>경주가 끝나면 선정 결과를 알려드릴게요.</span></div><button id="again" class="secondary" type="button" disabled>다시 뽑기 ↗</button></section>
     </div>
