@@ -20,6 +20,7 @@ const server=http.createServer((req,res)=>{
   await page.locator('#pokemon-picker summary').click();
   assert.equal(await page.locator('.pokemon-card').count(),12);
   assert.equal(await page.locator('.pokemon-card:disabled').count(),12);
+  assert.equal(await page.locator('#pokemon-random').isDisabled(),true);
   await page.locator('#names').fill('가람\n나래\n가람');
   await page.getByRole('button',{name:'이브이',exact:true}).click();
   await page.locator('#pokemon-participant').selectOption('1');
@@ -36,6 +37,7 @@ const server=http.createServer((req,res)=>{
   await page.locator('#pokemon-picker').screenshot({path:'artifacts/pokemon-picker.png'});
   await page.locator('#start').click();
   assert.equal(await page.locator('.pokemon-card:disabled').count(),12);
+  assert.equal(await page.locator('#pokemon-random').isDisabled(),true);
   assert.deepEqual(await page.evaluate(()=>entrants.map(e=>e.kind)),[11,4,8]);
   await page.waitForFunction(()=>document.getElementById('status').textContent==='도착 완료');
   assert.match(await page.locator('#result').innerText(),/망나뇽|이브이|팬텀/);
@@ -54,12 +56,39 @@ const server=http.createServer((req,res)=>{
   assert.equal(await page.locator('.winner').count(),2);
   await page.locator('#clear').click();
   assert.equal(await page.locator('.pokemon-card:disabled').count(),12);
+  assert.equal(await page.locator('#pokemon-random').isDisabled(),true);
   await page.locator('#names').fill(Array.from({length:100},(_,i)=>'참가'+i).join('\n'));
   assert.equal(await page.locator('#pokemon-participant option').count(),100);
   await page.locator('#pokemon-participant').selectOption('99');
   await page.getByRole('button',{name:'잠만보',exact:true}).click();
   await page.locator('#start').click();
   assert.equal(await page.evaluate(()=>entrants[99].kind),7);
+  // Use deterministic random draws to verify every row is assigned and persisted,
+  // without flaky assertions that random values must differ from previous choices.
+  const beforeRandom=await page.evaluate(()=>({names:document.getElementById('names').value,history:history.length}));
+  await page.evaluate(()=>{
+    window.originalPick=MarbleCore.randomIndex;
+    let call=0;MarbleCore.randomIndex=count=>{if(count!==12)throw Error('Wrong species count');return call++%count;};
+  });
+  await page.locator('#pokemon-random').focus();await page.keyboard.press('Enter');
+  const randomized=await page.evaluate(()=>entrants.map(e=>e.kind));
+  assert.deepEqual(randomized,Array.from({length:100},(_,i)=>i%12));
+  assert.equal(await page.locator('.winner').count(),0);
+  assert.equal(await page.locator('#names').inputValue(),beforeRandom.names);
+  assert.equal(await page.evaluate(()=>history.length),beforeRandom.history);
+  await page.evaluate(()=>{MarbleCore.randomIndex=window.originalPick;});
+  await page.reload();
+  assert.deepEqual(await page.evaluate(()=>entrants.map(e=>e.kind)),randomized);
+  await page.locator('#pokemon-picker summary').click();
+  await page.locator('#pokemon-random').click();
+  assert.ok(await page.evaluate(()=>entrants.every(e=>Number.isInteger(e.kind)&&e.kind>=0&&e.kind<12)));
+  await page.locator('#pokemon-picker').screenshot({path:'artifacts/pokemon-random-mobile.png'});
+  const beforeFailure=await page.evaluate(()=>entrants.map(e=>e.kind));
+  await page.evaluate(()=>{window.originalPick=MarbleCore.randomIndex;MarbleCore.randomIndex=()=>{throw Error('Random unavailable');};});
+  await page.locator('#pokemon-random').click();
+  assert.deepEqual(await page.evaluate(()=>entrants.map(e=>e.kind)),beforeFailure);
+  assert.match(await page.locator('#input-error').innerText(),/배정에 실패/);
+  await page.evaluate(()=>{MarbleCore.randomIndex=window.originalPick;});
   await page.goto(base+'/?opt='+encodeURIComponent('새명단_다른이름'));
   assert.equal(await page.locator('#pokemon-participant option').count(),2);
   assert.deepEqual(errors,[]);

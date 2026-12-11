@@ -53,3 +53,5 @@
 .pokemon-card[aria-pressed="true"]::after{content:'✓';position:absolute;right:3px;top:2px;font-size:11px}
 #pokemon-selection{overflow-wrap:anywhere;color:#536747}
 @media(max-width:620px){.pokemon-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+.pokemon-random{width:100%;margin-top:2px;min-height:42px;background:#eef2e7;color:#425932;border-color:#bdc9ae;font-weight:650}

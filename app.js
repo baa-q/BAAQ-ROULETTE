@@ -186,7 +186,7 @@ function updateInput(){
   $('empty-note').hidden=names.length>0;$('status').textContent='준비 중';$('status').classList.remove('running');$('again').disabled=true;
   $('result').replaceChildren();const p=document.createElement('p');p.className='result-placeholder';p.textContent='행운의 자리가 비어 있어요.';const s=document.createElement('span');s.textContent='포켓몬이 도착하면 당첨자를 알려드릴게요.';$('result').append(p,s);draw();
 }
-function setBusy(busy){$('pokemon-participant').disabled=busy || !pokemonChoices.length;document.querySelectorAll('.pokemon-card').forEach(button=>button.disabled=busy || !pokemonChoices.length);for(const id of ['names','sample','clear','start','draw-mode','draw-count'])$(id).disabled=busy;$('again').disabled=busy;$('skip').hidden=!busy;$('track-note').hidden=busy;}
+function setBusy(busy){$('pokemon-random').disabled=busy || !pokemonChoices.length;$('pokemon-participant').disabled=busy || !pokemonChoices.length;document.querySelectorAll('.pokemon-card').forEach(button=>button.disabled=busy || !pokemonChoices.length);for(const id of ['names','sample','clear','start','draw-mode','draw-count'])$(id).disabled=busy;$('again').disabled=busy;$('skip').hidden=!busy;$('track-note').hidden=busy;}
 function start(){
   if(state==='running')return;
   names=parseNames($('names').value);
@@ -237,6 +237,7 @@ function renderPokemonPicker() {
   if (!pokemonChoices.length) select.add(new Option('참가자를 먼저 입력해주세요.', ''));
   else select.value=String(active);
   select.disabled=state==='running' || !pokemonChoices.length;
+  $('pokemon-random').disabled=select.disabled;
   const selected=pokemonChoices[active];
   document.querySelectorAll('.pokemon-card').forEach((button,kind)=>{
     button.disabled=state==='running' || !selected;
@@ -264,6 +265,18 @@ for (const [kind,name] of MarbleSide.pokemon.entries()) {
   });
   $('pokemon-grid').append(button);
 }
+$('pokemon-random').addEventListener('click',()=>{
+  if(state==='running' || !pokemonChoices.length)return;
+  try {
+    const next=pokemonChoices.map(row=>({...row,kind:MarbleCore.randomIndex(MarbleSide.pokemon.length)}));
+    pokemonChoices=next;
+  } catch {
+    $('input-error').textContent='무작위 배정에 실패했어요. 최신 브라우저에서 다시 시도해주세요.';
+    return;
+  }
+  updateInput();
+  $('pokemon-selection').textContent=pokemonChoices.length+'명의 포켓몬을 랜덤 배정했어요. '+$('pokemon-selection').textContent;
+});
 $('pokemon-participant').addEventListener('change',renderPokemonPicker);
 $('names').addEventListener('input',updateInput);$('start').addEventListener('click',start);$('again').addEventListener('click',start);$('skip').addEventListener('click',finish);
 $('draw-mode').addEventListener('change',()=>{updateOptions();saveState();});
