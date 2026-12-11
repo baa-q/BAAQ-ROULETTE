@@ -4,10 +4,10 @@
     { kind: 'bubble', collect: .16, use: .225, hit: .31 },
     { kind: 'slime', collect: .36, use: .425, hit: .505 },
     { kind: 'bubble', collect: .57, use: .64, hit: .715 },
-    { kind: 'slime', collect: .75, use: .805, hit: .865 },
+    { kind: 'slime', collect: .75, use: .78, hit: .80 },
   ];
   const clamp = n => Math.max(0, Math.min(1, n));
-  const base = (ball, t) => Math.pow(clamp(t), ball.power) * ball.finish;
+  const base = (ball, t) => Math.pow(clamp(t / (ball.finishAt ?? 1)), ball.power) * ball.finish;
   function slowAt(t, hit) {
     const age = t - hit;
     if (age <= 0) return 0;

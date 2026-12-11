@@ -25,3 +25,14 @@
 .race .empty-note{top:19%;left:50%;transform:translateX(-50%);width:max-content;max-width:92%;padding:9px 16px;background:#fffbead9;border-radius:8px}
 .empty-note>span{color:#2d624e}.empty-note p{margin:4px 0;color:#3c5b48}
 .fan-note{margin-top:17px;color:#666f60;font-size:.68rem}
+.draw-options{min-width:0;margin:0 0 14px;padding:10px 11px 8px;border:1px solid var(--line);border-radius:8px;background:#f8f8f2}
+.draw-options legend{padding:0 4px;font-size:12px;font-weight:700}
+.draw-options>div{display:grid;gap:4px;margin-bottom:8px}
+.draw-options select{font:inherit;font-size:14px;color:#262c27;width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;background:#fffefa;min-height:40px}
+.draw-options select:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.draw-options .help{margin:0}
+#result .selection-summary{color:var(--muted);font-size:12px;margin-bottom:7px}
+.picked-list{list-style:none;margin:0;padding:0;display:grid;gap:5px;max-height:17rem;overflow:auto}
+.picked-list li{display:flex;flex-wrap:wrap;align-items:baseline;gap:5px 9px;min-width:0}
+.picked-list .winner{min-width:0;overflow-wrap:anywhere}
+#result .rank-badge{border-radius:4px;padding:3px 6px;background:#f0ebdf;color:#615943;white-space:nowrap}
