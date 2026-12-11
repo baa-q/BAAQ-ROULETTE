@@ -2,6 +2,12 @@
 (function(root){
   'use strict';
   const START=92,DISTANCE=2140,FINISH=START+DISTANCE;
+  const RUN_SECONDS=Object.freeze([10,20,30,60]);
+  function trackSpec(seconds){
+    const value=Number(seconds);
+    const duration=(RUN_SECONDS.includes(value)?value:10)*1000;
+    return {duration,distance:DISTANCE*duration/8500};
+  }
   const pokemon=['피카츄','파이리','꼬부기','이상해씨','이브이','푸린','고라파덕','잠만보','팬텀','나옹','식스테일','망나뇽'];
   // Preserve name/occurrence identity on reorder; reject malformed stored choices.
   function reconcileChoices(names, previous = []) {
@@ -14,12 +20,12 @@
     return names.slice(0,100).map((name,i)=>({name,kind:queues.get(name)?.shift() ?? i%pokemon.length}));
   }
 
-  const camera=(leader,width)=>Math.max(0,Math.min(FINISH+Math.max(105,width*.27)-width,START+DISTANCE*leader-width*.62));
+  const camera=(leader,width,distance=DISTANCE)=>Math.max(0,Math.min(START+distance+Math.max(105,width*.27)-width,START+distance*leader-width*.62));
   function lane(i,n,height){
     const depth=Math.min(6,Math.max(2,n));
     return height*(.54+(.32*(i%depth)/(depth-1)))+Math.floor(i/depth)%3*2;
   }
-  function backdrop(c,w,h,cam,leader){
+  function backdrop(c,w,h,cam,leader,distance=DISTANCE){
     const ground=Math.round(h*.42);
     const rect=(color,x,y,b,t)=>{c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),b,t);};
     rect('#b5e9f8',0,0,w,ground);
@@ -49,7 +55,7 @@
       const x=i*42-cam%42;
       rect('#bed979',x,h-11,14,4);rect('#f5e4a1',x+13,h-8,3,3);
     }
-    for(const [world,title] of [[START-26,'START'],[FINISH,'GOAL']]){
+    for(const [world,title] of [[START-26,'START'],[START+distance,'GOAL']]){
       const x=world-cam;
       if(x<-35||x>w+35) continue;
       for(let j=0;j<=Math.ceil((h-ground)/8);j++)for(let k=0;k<2;k++){
@@ -162,7 +168,7 @@
       }
     }
   }
-  const api={START,DISTANCE,FINISH,pokemon,reconcileChoices,camera,lane,backdrop,sprite,itemSprite};
+  const api={START,DISTANCE,FINISH,RUN_SECONDS,trackSpec,pokemon,reconcileChoices,camera,lane,backdrop,sprite,itemSprite};
   if(typeof module==='object'&&module.exports)module.exports=api;
   else root.MarbleSide=api;
 })(globalThis);

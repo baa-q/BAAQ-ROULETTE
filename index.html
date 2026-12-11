@@ -8,9 +8,9 @@
   <link rel="stylesheet" href="style.css?v=20261211-random-pokemon">
   <script src="core.js?v=20261211-ranks" defer></script>
   <script src="marble-browser.js" defer></script>
-  <script src="race-items.js?v=20261211-ranks" defer></script>
-  <script src="side-scroll.js?v=20261211-random-pokemon" defer></script>
-  <script src="app.js?v=20261211-result-copy" defer></script>
+  <script src="race-items.js?v=20261211-runtime" defer></script>
+  <script src="side-scroll.js?v=20261211-runtime" defer></script>
+  <script src="app.js?v=20261211-runtime" defer></script>
 </head>
 <body>
   <header class="header"><a class="brand" href="index.html"><span class="brand-icon">b.</span> BAAQ <span>MARBLE</span></a><span class="edition">작은 구슬, 뜻밖의 행운 <span class="edition-dot"></span> VOL. 01</span></header>
@@ -27,6 +27,7 @@
           <legend>추첨 옵션</legend>
           <div><label for="draw-mode">뽑는 기준</label><select id="draw-mode"><option value="first">먼저 도착한 순</option><option value="last">늦게 도착한 순 (꼴찌부터)</option></select></div>
           <div><label for="draw-count">뽑을 인원</label><select id="draw-count"><option value="1">1명</option></select></div>
+          <div><label for="race-seconds">트랙 길이 (러닝타임)</label><select id="race-seconds" aria-describedby="track-length-help"><option value="10">10초 · 짧게</option><option value="20">20초 · 보통</option><option value="30">30초 · 길게</option><option value="60">60초 · 아주 길게</option></select><p id="track-length-help" class="help">속도는 그대로 · 트랙만 길어져요</p></div>
           <p id="draw-summary" class="help" aria-live="polite"></p>
         </fieldset>
         <details class="pokemon-picker" id="pokemon-picker">
@@ -46,7 +47,7 @@
       <section class="panel race" aria-labelledby="race-title">
         <div class="section-top"><h2 id="race-title"><span class="step">02</span> 포켓몬 아이템 레이스</h2><span id="status" class="status">준비 중</span></div>
         <div class="canvas-wrap"><canvas id="track" role="img" aria-label="포켓몬이 달리는 횡스크롤 경주 트랙. 추첨 상태와 결과는 아래 텍스트로도 제공됩니다."></canvas><div id="empty-note" class="empty-note"><span>READY, SET, GO!</span><p>참가자를 넣으면 포켓몬이 출발선에 서요.</p></div></div>
-        <div class="track-footer"><span><i class="live-dot"></i> ITEM RACE</span><button id="skip" class="text-button" type="button" hidden>바로 결과 보기 →</button><span id="track-note">결승선에서 만나요</span></div>
+        <div class="track-footer"><span><i class="live-dot"></i> ITEM RACE</span><span id="race-time" role="timer" aria-label="경주 진행 시간">0 / 10초</span><button id="skip" class="text-button" type="button" hidden>바로 결과 보기 →</button><span id="track-note">결승선에서 만나요</span></div>
         <div class="race-items"><p id="race-feed" role="status" aria-atomic="true">아이템 박스를 지나면 물풍선이나 미끌 젤리가 나와요.</p><ul class="race-legend" aria-label="레이스 아이템"><li class="bubble">물풍선 · 맞으면 감속</li><li class="slime">미끌 젤리 · 밟으면 감속</li></ul></div>
       </section>
       <section class="panel result" aria-labelledby="result-title"><div class="result-label"><span class="step">03</span><h2 id="result-title">추첨 결과</h2></div><div id="result" role="status" aria-live="polite" aria-atomic="true"><p class="result-placeholder">추첨 결과를 기다리고 있어요.</p><span>경주가 끝나면 선정 결과를 알려드릴게요.</span></div><button id="again" class="secondary" type="button" disabled>다시 뽑기 ↗</button></section>
