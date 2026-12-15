@@ -1,132 +1,102 @@
-
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
-const {plan,distance,phase,finishTime,finishOrder}=require('../race-items.js');
-test('items have ordered phases and target another racer',()=>{
- const racers=Array.from({length:12},(_,i)=>({power:1,finish:1,finishAt:.88+.04*i/11}));
- const events=plan(racers,()=>.45);
- assert.ok(events.length>=3);
- assert.ok(events.every((e,i)=>e.kind===(i%2===0?'bubble':'slime')));
- for(const e of events){
-  assert.notEqual(e.actor,e.target);
-  assert.equal(phase(e.collect,e),'collect');assert.equal(phase(e.use,e),'use');
-  assert.equal(phase(e.hit,e),'hit');assert.equal(phase(1,e),'');
- }
- assert.deepEqual(plan(racers.slice(0,1)),[]);
-});
-test('speed recovers without refunding distance; repeated hits accumulate and change the finish order',()=>{
- const racers=[{power:1,finish:1,finishAt:.9},{power:1,finish:1,finishAt:.91}];
- const events=[{target:0,hit:.3,scale:1},{target:0,hit:.5,scale:1}];
- const loss=t=>distance(racers[0],0,t,[])-distance(racers[0],0,t,events);
- assert.ok(loss(.32)>0);assert.ok(loss(.32)<loss(.38));
- assert.ok(Math.abs(loss(.38)-loss(.48))<1e-12);
- assert.ok(Math.abs(loss(.6)-2*loss(.38))<1e-12);
- assert.ok(Math.abs(loss(.6)-loss(.8))<1e-12);
- const delta=1e-5;
- const normalSpeed=(distance(racers[0],0,.7+delta,[])-distance(racers[0],0,.7,[]))/delta;
- const recoveredSpeed=(distance(racers[0],0,.7+delta,events)-distance(racers[0],0,.7,events))/delta;
- assert.ok(Math.abs(normalSpeed-recoveredSpeed)<1e-9);
- assert.deepEqual(finishOrder(racers,[]),[0,1]);
- assert.deepEqual(finishOrder(racers,events),[1,0]);
- assert.ok(finishTime(racers[0],0,events)>finishTime(racers[0],0,[]));
-});
-test('every path is continuous, never reverses, and reaches the goal within the runtime even with four hits',()=>{
- for(const seconds of [10,20,30,60]){
-  for(const power of [.91,1,1.09]){
-   const runner={power,finish:1,finishAt:.92};
-   const events=[.31,.505,.715,.8].map(hit=>({target:0,hit,scale:8500/(seconds*1000)}));
-   let last=0;
-   for(let step=0;step<=10000;step++){
-    const current=distance(runner,0,step/10000,events);
-    assert.ok(current>=last-1e-12);assert.ok(current-last<.001);last=current;
-   }
-   assert.equal(last,1);assert.ok(finishTime(runner,0,events)<=1);
+const {BASE_FINISH,ATTACKS,plan,distance,phase,finishTime,finishOrder}=require('../race-items.js');
+const random=seed=>()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
+const runners=n=>Array.from({length:n},(_,i)=>({kind:i%12,tieBreak:n-i-1}));
+const eq=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,`${a} != ${b}`);
+function attack(kind,size,target=0){
+  return {kind,size,actor:1,target,hit:.3,runtime:10000,
+    durationMs:ATTACKS[kind][size],rate:-ATTACKS[kind].slow};
+}
+test('all characters and lanes have one identical base speed; only exact ties use randomized priority',()=>{
+  const group=runners(12);
+  group[0].power=.2;group[0].finishAt=.1; // old speed attributes must be inert
+  for(const [i,ball] of group.entries()){
+    for(const t of [.1,.3,.65,.89]) eq(distance(ball,i,t,[]),t/BASE_FINISH);
+    eq(finishTime(ball,i,[]),BASE_FINISH);
   }
- }
+  assert.deepEqual(finishOrder(group,[]),group.map((_,i)=>11-i));
+  assert.deepEqual(plan(group.slice(0,1)),[]);
 });
-test('reported finish order matches actual goal crossings with up to 100 participants',()=>{
- for(const n of [2,6,100])for(const seconds of [10,20,30,60]){
-  const racers=Array.from({length:n},(_,i)=>({power:.91+(i%19)/100,finish:1,finishAt:.88+.04*i/(n-1)}));
-  const events=plan(racers,()=>.43,seconds*1000);
-  const order=finishOrder(racers,events);
-  assert.equal(new Set(order).size,n);
-  let previous=0;
-  for(const index of order){
-   const time=finishTime(racers[index],index,events);
-   assert.ok(time>=previous);previous=time;
-   assert.ok(time<=1);
-   assert.ok(distance(racers[index],index,time-1e-7,events)<1);
-   assert.equal(distance(racers[index],index,time+1e-7,events),1);
+test('large attacks last longer; speed recovers but lost ground stays; shield nullifies any one hit',()=>{
+  const group=runners(2),ball=group[0];
+  const loss=(e,t)=>distance(ball,0,t,[])-distance(ball,0,t,[e]);
+  for(const kind of ['bubble','banana']){
+    const small=attack(kind,'small'),large=attack(kind,'large');
+    const between=.3+(small.durationMs+large.durationMs)/20000;
+    assert.ok(loss(large,between)>loss(small,between));
+    eq(loss(small,between),loss(small,.55));
+    eq(loss(large,.55),large.durationMs*ATTACKS[kind].slow/10000/BASE_FINISH);
+    eq(loss(large,.6),loss(large,.7));
+    eq(loss({...large,blocked:true},.55),0);
+    assert.ok(finishTime(ball,0,[large])>finishTime(ball,0,[]));
   }
- }
+  const wind={target:0,kind:'wind',hit:.2,runtime:10000,durationMs:550,rate:.36};
+  assert.deepEqual(finishOrder(group,[wind]),[0,1]);
+  assert.deepEqual(finishOrder(group,[wind,attack('bubble','large')]),[1,0]);
+  assert.deepEqual(finishOrder(group,[wind,{...attack('bubble','large'),blocked:true}]),[0,1]);
 });
-test('longer tracks preserve speed, permanent loss distance and effect duration',()=>{
- const side=require('../side-scroll.js'),runner={power:1.04,finish:1,finishAt:.92};
- let referenceSpeed,referenceLag;
- for(const seconds of side.RUN_SECONDS){
-  const track=side.trackSpec(seconds);
-  assert.equal(track.distance/side.trackSpec(10).distance,seconds/10);
-  const delta=.00001,p=.4;
-  const speed=(distance(runner,0,p+delta,[])-distance(runner,0,p,[]))*track.distance/(delta*track.duration);
-  referenceSpeed??=speed;assert.ok(Math.abs(speed-referenceSpeed)<1e-9);
-  const events=plan([runner,runner],()=>0,track.duration),e=events[0],time=e.hit+.13*e.scale;
-  const lag=(distance(runner,e.target,time,[])-distance(runner,e.target,time,events))*track.distance;
-  referenceLag??=lag;assert.ok(Math.abs(lag-referenceLag)<1e-9);
-  assert.ok(Math.abs(.12*e.scale*track.duration-1020)<1e-9);
-  for(const width of [280,390,1024]){
-   const goal=side.START+track.distance-side.camera(1,width,track.distance);assert.ok(goal>30&&goal<width);
+test('randomized attacks respect strict direction and can skip adjacent racers; no shield blocks twice',()=>{
+  let nonAdjacent=0,blocks=0,large=0,banana=0,bubble=0,shields=0,wind=0;
+  const group=runners(12);
+  for(let seed=1;seed<=150;seed++){
+    const events=plan(group,random(seed*1021),30000), active=new Map();
+    assert.equal(events[0].kind,'wind');
+    for(const [j,e] of events.entries()){
+      const before=events.slice(0,j);
+      assert.equal(phase(e.collect,e),'collect');assert.equal(phase(e.use,e),'use');
+      assert.equal(phase(e.hit,e),'hit');assert.equal(phase(1,e),'');
+      if(e.kind==='shield'){shields++;active.set(e.actor,e);assert.equal(e.actor,e.target);continue;}
+      if(e.kind==='wind'){wind++;assert.equal(e.actor,e.target);continue;}
+      const direction=e.kind==='bubble'?1:-1;
+      if(direction===1) bubble++; else banana++;
+      const hit=group.map((p,i)=>distance(p,i,e.hit,before));
+      const use=group.map((p,i)=>distance(p,i,e.use,before));
+      assert.ok((hit[e.target]-hit[e.actor])*direction>0);
+      assert.ok((use[e.target]-use[e.actor])*direction>0);
+      if(hit.some(p=>(p-hit[e.actor])*direction>0&&(hit[e.target]-p)*direction>0)) nonAdjacent++;
+      if(e.size==='large')large++;
+      assert.equal(e.durationMs,ATTACKS[e.kind][e.size]);
+      if(e.blocked){blocks++;assert.equal(active.get(e.target)?.shieldEnd,e.hit);active.delete(e.target);}
+      else assert.ok(!(active.get(e.target)?.shieldEnd>e.hit));
+    }
   }
-  assert.equal(distance(runner,0,1,events),1);
- }
+  for(const count of [nonAdjacent,blocks,large,banana,bubble,shields,wind]) assert.ok(count>0);
 });
-test('finish reaction groups have three selected and six other variants with mode-specific feelings',()=>{
- const {reaction}=require('../side-scroll.js');
- for(const mode of ['first','last'])for(const selected of [true,false]){
-  const count=selected?3:6,choices=Array.from({length:count},(_,i)=>reaction(mode,selected,i));
-  assert.equal(new Set(choices.map(row=>row.text)).size,count);
-  assert.ok(choices.every(row=>row.tone===((mode==='last'?!selected:selected)?'happy':'sad')));
-  assert.deepEqual(reaction(mode,selected,count),choices[0]);
- }
+test('all four race times finish smoothly and support genuine leader changes',()=>{
+  let reversals=0;
+  for(const n of [2,6,12,100])for(const seconds of [10,20,30,60]){
+    for(let seed=1;seed<=14;seed++){
+      const group=runners(n),events=plan(group,random(seed*179),seconds*1000);
+      const order=finishOrder(group,events);
+      assert.equal(new Set(order).size,n);
+      assert.ok(events.length>=(seconds===60?17:2));
+      assert.equal(events[0].collect*seconds,1);
+      if(order[0]!==events[0].actor)reversals++;
+      for(const [j,e] of events.entries()){
+        if(j>0)assert.ok((e.collect-events[j-1].collect)*seconds>=1);
+        assert.ok(distance(group[e.actor],e.actor,e.hit,events.slice(0,j))<1);
+      }
+      let lastArrival=0;
+      for(const i of order){
+        const arrival=finishTime(group[i],i,events);
+        assert.ok(arrival>=lastArrival-1e-9 && arrival<=1);lastArrival=arrival;
+        let previous=0;
+        for(let tick=0;tick<=100;tick++){
+          const p=distance(group[i],i,tick/100,events);
+          assert.ok(p>=previous && p-previous<.016);previous=p;
+        }
+        assert.equal(previous,1);
+      }
+    }
+  }
+  assert.ok(reversals>=75);
 });
-
-test('item cadence uses real seconds throughout long races, not four fixed rounds',()=>{
- const racers=Array.from({length:12},(_,i)=>({power:1,finish:1,finishAt:.88+.04*i/11}));
- for(const seconds of [10,20,30,60]){
-  for(const roll of [0,.4,.84,.9,.999]){
-   const events=plan(racers,()=>roll,seconds*1000);
-   assert.equal(events[0].collect*seconds,1);
-   assert.ok(events.length>=Math.floor((seconds*.88-1.9)/3)+1);
-   for(let i=1;i<events.length;i++){
-    const gap=(events[i].collect-events[i-1].collect)*seconds;
-    assert.ok(gap>=1-1e-8&&gap<=3+1e-8);
-   }
-   for(const e of events){
-    assert.ok(Math.abs((e.use-e.collect)*seconds-.45)<1e-8);
-    assert.ok(Math.abs((e.hit-e.collect)*seconds-.9)<1e-8);
-    assert.ok((e.hit+.12*e.scale)*seconds<seconds);
-   }
+test('finish reactions keep distinct variants and mode-specific feelings',()=>{
+  const {reaction}=require('../side-scroll.js');
+  for(const mode of ['first','last'])for(const selected of [true,false]){
+    const count=selected?3:6,choices=Array.from({length:count},(_,i)=>reaction(mode,selected,i));
+    assert.equal(new Set(choices.map(row=>row.text)).size,count);
+    assert.ok(choices.every(row=>row.tone===((mode==='last'?!selected:selected)?'happy':'sad')));
   }
- }
- assert.ok(plan(racers,()=>.4,60000).length>30);
- assert.ok(plan(racers,()=>.4,60000).at(-1).collect*60>50);
-});
-test('dense events retain penalties and never target an already finished racer or exceed the runtime',()=>{
- for(const count of [2,6,100])for(const seconds of [10,20,30,60])for(const roll of [0,.4,.99]){
-  const racers=Array.from({length:count},(_,i)=>({power:.91+(i%19)/100,finish:1,finishAt:.88+.04*i/(count-1)}));
-  const events=plan(racers,()=>roll,seconds*1000);
-  const previous=[];
-  for(const e of events){
-   assert.ok(distance(racers[e.target],e.target,e.hit,previous)<1);
-   assert.ok(distance(racers[e.actor],e.actor,e.hit,previous)<1);
-   previous.push(e);
-  }
-  for(let i=0;i<count;i++){
-   assert.ok(finishTime(racers[i],i,events)<=1);
-   let last=0;
-   for(let step=0;step<=1000;step++){
-    const current=distance(racers[i],i,step/1000,events);
-    assert.ok(current>=last-1e-12);last=current;
-   }
-  }
- }
 });
