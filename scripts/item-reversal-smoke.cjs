@@ -13,6 +13,15 @@ const pageUrl=process.env.CHECK_URL||pathToFileURL(path.resolve(__dirname,'../in
    await page.clock.pauseAt(new Date('2026-12-15T10:00:01Z'));
    await page.goto(pageUrl);
    assert.match(await page.locator('#race-feed').innerText(),/기본 속도는 같아요/);
+   assert.match(await page.locator('.race-legend').innerText(),/바나나껍질/);
+   const sound=page.getByRole('button',{name:'경주 소리'});
+   assert.equal(await sound.getAttribute('aria-pressed'),'true');
+   await sound.click();
+   assert.equal(await sound.getAttribute('aria-pressed'),'false');
+   await page.reload();
+   assert.equal(await sound.getAttribute('aria-pressed'),'false');
+   await sound.click();
+   assert.equal(await sound.getAttribute('aria-pressed'),'true');
    await page.locator('#sample').click();
    await page.locator('#race-seconds').selectOption('30');
    await page.locator('#draw-mode').selectOption(mode);
@@ -29,7 +38,7 @@ const pageUrl=process.env.CHECK_URL||pathToFileURL(path.resolve(__dirname,'../in
    });
    await page.locator('#start').click();
    const result=await page.evaluate(()=>{
-    const show=events.filter(e=>e.blocked||e.kind==='shield'||e.kind==='wind'||e.kind==='banana'||e.kind==='bubble');
+    const show=events.filter(e=>e.blocked||e.kind==='shield'||e.kind==='skate'||e.kind==='banana'||e.kind==='bubble');
     const base=entrants.map((p,i)=>MarbleItems.distance(p,i,.02,events));
     const selected=MarbleCore.selectedRanks(MarbleItems.finishOrder(entrants,events),document.getElementById('draw-mode').value,2);
     const loss=events.filter(e=>['bubble','banana'].includes(e.kind)).map(e=>{
@@ -52,13 +61,23 @@ const pageUrl=process.env.CHECK_URL||pathToFileURL(path.resolve(__dirname,'../in
     const time=Math.ceil(e.hit)+44;
     await page.clock.fastForward(time-elapsed);elapsed=time;
     const line=await page.locator('#race-feed').innerText();
+    if(!e.blocked && (e.kind==='bubble'||e.kind==='banana')){
+     const view=await page.evaluate(({kind})=>{
+      const event=events.find(e=>e.kind===kind&&!e.blocked&&progress>=e.hit&&progress<e.effectEnd);
+      return MarbleSide.impactPose(event,progress,2);
+     },{kind:e.kind});
+     assert.ok(view);
+     if(e.kind==='bubble')assert.ok(view.lift>0 && view.bubble>0);
+     else assert.ok(view.angle>0);
+    }
     if(e.blocked){assert.match(line,/방패로.*방어/);captured.add('blocked');}
     else if(e.kind==='shield'){assert.match(line,/다음 공격 한 번 방어/);captured.add('shield');}
-    else if(e.kind==='wind'){assert.match(line,/바람 잎/);captured.add('wind');}
-    else if(e.kind==='banana'){assert.match(line,/바나나.*감속/);captured.add('banana');}
+    else if(e.kind==='skate'){assert.match(line,/스케이트보드/);captured.add('skate');}
+    else if(e.kind==='banana'){assert.match(line,/바나나껍질.*감속/);captured.add('banana');}
     else {assert.match(line,/물풍선.*감속/);captured.add('bubble');}
    }
    assert.equal(captured.size,5);
+   await sound.click(); assert.equal(await sound.getAttribute('aria-pressed'),'false');
    await page.clock.fastForward(30100-elapsed);
    assert.equal(await page.locator('#status').innerText(),'도착 완료');
    assert.equal(await page.locator('#result .winner').count(),2);
