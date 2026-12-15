@@ -31,23 +31,23 @@ test('large attacks last longer; speed recovers but lost ground stays; shield nu
     eq(loss({...large,blocked:true},.55),0);
     assert.ok(finishTime(ball,0,[large])>finishTime(ball,0,[]));
   }
-  const wind={target:0,kind:'wind',hit:.2,runtime:10000,durationMs:550,rate:.36};
-  assert.deepEqual(finishOrder(group,[wind]),[0,1]);
-  assert.deepEqual(finishOrder(group,[wind,attack('bubble','large')]),[1,0]);
-  assert.deepEqual(finishOrder(group,[wind,{...attack('bubble','large'),blocked:true}]),[0,1]);
+  const skate={target:0,kind:'skate',hit:.2,runtime:10000,durationMs:550,rate:.36};
+  assert.deepEqual(finishOrder(group,[skate]),[0,1]);
+  assert.deepEqual(finishOrder(group,[skate,attack('bubble','large')]),[1,0]);
+  assert.deepEqual(finishOrder(group,[skate,{...attack('bubble','large'),blocked:true}]),[0,1]);
 });
 test('randomized attacks respect strict direction and can skip adjacent racers; no shield blocks twice',()=>{
-  let nonAdjacent=0,blocks=0,large=0,banana=0,bubble=0,shields=0,wind=0;
+  let nonAdjacent=0,blocks=0,large=0,banana=0,bubble=0,shields=0,skate=0;
   const group=runners(12);
   for(let seed=1;seed<=150;seed++){
     const events=plan(group,random(seed*1021),30000), active=new Map();
-    assert.equal(events[0].kind,'wind');
+    assert.equal(events[0].kind,'skate');
     for(const [j,e] of events.entries()){
       const before=events.slice(0,j);
       assert.equal(phase(e.collect,e),'collect');assert.equal(phase(e.use,e),'use');
       assert.equal(phase(e.hit,e),'hit');assert.equal(phase(1,e),'');
       if(e.kind==='shield'){shields++;active.set(e.actor,e);assert.equal(e.actor,e.target);continue;}
-      if(e.kind==='wind'){wind++;assert.equal(e.actor,e.target);continue;}
+      if(e.kind==='skate'){skate++;assert.equal(e.actor,e.target);continue;}
       const direction=e.kind==='bubble'?1:-1;
       if(direction===1) bubble++; else banana++;
       const hit=group.map((p,i)=>distance(p,i,e.hit,before));
@@ -61,7 +61,7 @@ test('randomized attacks respect strict direction and can skip adjacent racers; 
       else assert.ok(!(active.get(e.target)?.shieldEnd>e.hit));
     }
   }
-  for(const count of [nonAdjacent,blocks,large,banana,bubble,shields,wind]) assert.ok(count>0);
+  for(const count of [nonAdjacent,blocks,large,banana,bubble,shields,skate]) assert.ok(count>0);
 });
 test('all four race times finish smoothly and support genuine leader changes',()=>{
   let reversals=0;
@@ -71,10 +71,16 @@ test('all four race times finish smoothly and support genuine leader changes',()
       const order=finishOrder(group,events);
       assert.equal(new Set(order).size,n);
       assert.ok(events.length>=(seconds===60?17:2));
-      assert.equal(events[0].collect*seconds,1);
+      eq(events[0].collect*seconds,.21);
+      const opening=events.filter(e=>e.hit*seconds<3);
+      assert.equal(opening.length,4);
+      assert.equal(opening[0].kind,'skate');
+      assert.ok(opening.filter(e=>['bubble','banana'].includes(e.kind)).length>=2);
+      assert.ok(opening.every(e=>e.opening && e.size!=='large'));
+      assert.ok(opening[0].hit*seconds<.7);
       if(order[0]!==events[0].actor)reversals++;
       for(const [j,e] of events.entries()){
-        if(j>0)assert.ok((e.collect-events[j-1].collect)*seconds>=1);
+        if(j>0)assert.ok((e.collect-events[j-1].collect)*seconds>=(e.opening?.6:1));
         assert.ok(distance(group[e.actor],e.actor,e.hit,events.slice(0,j))<1);
       }
       let lastArrival=0;
@@ -99,4 +105,22 @@ test('finish reactions keep distinct variants and mode-specific feelings',()=>{
     assert.equal(new Set(choices.map(row=>row.text)).size,count);
     assert.ok(choices.every(row=>row.tone===((mode==='last'?!selected:selected)?'happy':'sad')));
   }
+});
+test('a slip visibly spins, a balloon lifts and traps; both end with the actual speed penalty',()=>{
+ const {impactPose,captiveBubble}=require('../side-scroll');
+ for(const kind of ['banana','bubble'])for(const size of ['small','large']){
+  const start=.2,end=start+ATTACKS[kind][size]/10000;
+  const e={kind,size,hit:start,effectEnd:end};
+  assert.equal(impactPose(e,start-.001,2),null);
+  assert.equal(impactPose(e,end,2),null);
+  assert.equal(impactPose({...e,blocked:true},start+.001,2),null);
+  const pose=impactPose(e,start+(end-start)*.43,2);
+  if(kind==='banana'){assert.ok(pose.angle>2);assert.equal(pose.bubble,0);}
+  else {
+   assert.equal(pose.angle,0);assert.ok(pose.lift>15 && pose.bubble>.9);
+   const paints=[];captiveBubble({save(){},restore(){},fillRect(x,y,w,h){paints.push([this.fillStyle,x,y,w,h]);}},40,40,2,pose.bubble);
+   assert.ok(paints.some(([color])=>color==='#d8ffff'));
+   assert.ok(paints.some(([color])=>color==='#0c9eda62'));
+  }
+ }
 });
