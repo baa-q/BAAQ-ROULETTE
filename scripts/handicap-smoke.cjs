@@ -11,11 +11,18 @@ const {pathToFileURL}=require('node:url');
   await page.clock.pauseAt(new Date('2026-12-11T00:00:01Z'));
   await page.goto(process.env.CHECK_URL||pathToFileURL(path.resolve(__dirname,'../index.html')).href);
   await page.locator('#sample').click();await page.locator('#draw-count').selectOption('2');
+  await page.evaluate(()=>{
+   const rng=seed=>()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
+   for(let seed=1;seed<60;seed++)
+    if(MarbleItems.plan(names.map(()=>({})),rng(seed),10000).some(e=>e.rate<0&&!e.blocked)){
+     MarbleItems.uniformUnit=rng(seed);return;
+    }
+  });
   await page.locator('#start').click();
   await page.clock.fastForward(5000);
   assert.equal(await page.locator('#finish-reactions').isHidden(),true);
   const check=await page.evaluate(()=>{
-   const e=events[0],ball=entrants[e.target],a=e.hit+.07*e.scale,b=e.hit+.12*e.scale;
+   const e=events.find(e=>e.rate<0&&!e.blocked),ball=entrants[e.target],a=e.hit+e.durationMs/e.runtime+.006,b=a+.01;
    const only=[e];
    const loss=t=>MarbleItems.distance(ball,e.target,t,[])-MarbleItems.distance(ball,e.target,t,only);
    return {firstLoss:loss(a),laterLoss:loss(b),expected:MarbleCore.selectedRanks(MarbleItems.finishOrder(entrants,events),'first',2),actual:picked};

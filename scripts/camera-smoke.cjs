@@ -45,10 +45,10 @@ const {pathToFileURL}=require('node:url');
    const positions=entrants.map((ball,i)=>MarbleItems.distance(ball,i,progress,events));
    const map=MarbleSide.minimapState(positions,cameraLeft,width,track.distance,'last');
    return {inside:panel.left>=canvas.left&&panel.right<=canvas.right&&panel.top>=canvas.top,
-    offscreen:map.offscreen,total:map.points.length,overflow:document.documentElement.scrollWidth>innerWidth};
+    offscreen:map.offscreen,expectedOffscreen:positions.filter((p,i)=>position(p,i).x<0||position(p,i).x>width).length,total:map.points.length,overflow:document.documentElement.scrollWidth>innerWidth};
   });
   assert.equal(mobile.inside,true);assert.equal(mobile.total,100);
-  assert.ok(mobile.offscreen>0);assert.equal(mobile.overflow,false);
+  assert.equal(mobile.offscreen,mobile.expectedOffscreen);assert.equal(mobile.overflow,false);
   await page.locator('.canvas-wrap').screenshot({path:'artifacts/minimap-mobile.png'});
   await page.locator('#skip').click();await page.locator('#clear').click();
   assert.equal(await page.locator('#race-minimap').isHidden(),true);
