@@ -2,6 +2,7 @@
 const $ = id => document.getElementById(id);
 const { parseNames, randomOrder, normalizeCount, selectedRanks, MAX_PARTICIPANTS } = MarbleCore;
 const canvas = $('track'), ctx = canvas.getContext('2d');
+const raceAudio=globalThis.MarbleRaceAudio;
 const palette = ['#e77850', '#8d9f73', '#deb65b', '#87aaa6', '#b298b1', '#7395b7', '#cc9470', '#a1a76a'];
 let names = [], entrants = [], picked = [], state = 'ready', started = 0, duration = 8500, frame = 0, progress = 0;
 let events = [], lastFeed = '';
@@ -89,10 +90,11 @@ function drawItems(layer) {
         snap(i%2?'#a6e28e':'#62b77c',cx+25*Math.cos(theta),cy+21*Math.sin(theta),i%2?4:3);
       }
     }
-    if (layer==='overlay' && e.kind==='wind' && progress>=e.hit && progress<(e.effectEnd??e.hit)) {
+    if (layer==='overlay' && e.kind==='skate' && progress>=e.hit && progress<(e.effectEnd??e.hit)) {
       for(let i=0;i<3;i++){
-        const d=(progress-e.hit)*100+i*6;
-        ctx.globalAlpha=.68-i*.15; paint('wind',now.x-15-d,now.y-5-i*7,1);
+        const d=19+i*6+((progress-e.hit)*currentDuration%120)/12;
+        ctx.globalAlpha=.58-i*.13;
+        snap(i%2?'#b1e6f2':'#e9fff7',now.x-d,now.y-i*4+2,Math.max(2,4-i));
       }
       ctx.globalAlpha=1;
     }
@@ -101,7 +103,7 @@ function drawItems(layer) {
     }
     if (layer==='track' && banana && phase==='hit' && !e.blocked) {
       const spot=ballPoint(e.target,e.hit);
-      paint('banana',spot.x,spot.y+4,progress-e.hit>.06*(e.scale ?? 1)?1:px);
+      paint('banana',spot.x,spot.y+4,progress-e.hit>(e.flash??.12*(e.scale??1))*.55?1:px);
     }
     if (layer!=='overlay') continue;
     if (phase==='collect') {
@@ -132,14 +134,14 @@ function drawItems(layer) {
       }
     }
     if (phase==='hit' && target.x>=-24 && target.x<=width+24) {
-      const age=Math.min(1,(progress-e.hit)/(.12*(e.scale ?? 1)));
+      const age=Math.min(1,(progress-e.hit)/(e.flash??.12*(e.scale??1)));
       ctx.save();ctx.globalAlpha=1-age*.82;
-      const outcome=e.blocked?'방어!':e.kind==='wind'?'따라잡자!':e.kind==='shield'?'방패!':'감속!';
-      const tone=e.blocked||e.kind==='shield'?'#37865c':e.kind==='wind'?'#399b82':bubble?'#245886':'#795428';
+      const outcome=e.blocked?'방어!':e.kind==='skate'?'따라잡자!':e.kind==='shield'?'방패!':'감속!';
+      const tone=e.blocked||e.kind==='shield'?'#37865c':e.kind==='skate'?'#399b82':bubble?'#245886':'#795428';
       if (e.blocked) {
         paint('shield',target.x-8-age*11,target.y-17,1);
         paint('shield',target.x+8+age*11,target.y-20,1);
-      } else if (e.kind==='shield'||e.kind==='wind') {
+      } else if (e.kind==='shield'||e.kind==='skate') {
         paint(item,target.x,target.y-29,2);
       } else if (bubble) {
         paint('water',target.x,target.y-13,age<.35?px+1:px);
@@ -164,19 +166,23 @@ function updateRaceFeed() {
   lastFeed=key;
   if (!event) return;
   const actor=entrants[event.actor].name, target=entrants[event.target].name;
-  const labels={bubble:'물풍선',banana:'바나나',shield:'나뭇잎 방패',wind:'바람 잎'};
+  const labels={bubble:'물풍선',banana:'바나나껍질',shield:'나뭇잎 방패',skate:'스케이트보드'};
   const label=labels[event.kind], power=event.size==='large'?'큰 ':event.size==='small'?'작은 ':'';
-  if (phase==='collect') hud(actor+' · '+power+label+' 획득','collect');
+  if (phase==='collect'){
+    hud(actor+' · '+power+label+' 획득','collect');
+    raceAudio?.cue('collect');
+  }
   if (phase==='use') {
     if(event.kind==='bubble'||event.kind==='banana')
       hud(actor+' · '+power+label+' 투척!',event.kind);
     else hud(actor+' · '+label+' 사용!',event.kind);
   }
   if (phase==='hit') {
+    raceAudio?.cue(event.blocked?'blocked':event.kind,event.size==='large');
     if(event.blocked) hud(target+' · 방패로 '+label+' 방어!','shield');
     else if(event.kind==='shield') hud(actor+' · 다음 공격 한 번 방어!','shield');
-    else if(event.kind==='wind') hud(actor+' · 바람 잎을 타고 따라잡는 중!','wind');
-    else hud(target+' · '+power+label+(event.kind==='bubble'?'에 맞아 감속!':'에 미끄러져 감속!'),'hit');
+    else if(event.kind==='skate') hud(actor+' · 스케이트보드 타고 슝!','skate');
+    else hud(target+' · '+power+label+(event.kind==='bubble'?'에 갇혀 둥실! 감속!':' 밟고 빙글빙글! 감속!'),'hit');
   }
 }
 
@@ -234,17 +240,20 @@ function draw(){
     if(state==='ready')point.x+=22*(i%3)+Math.floor(i%12/3)*9;
     if(point.x < -50 || point.x > width+50)continue;
     const couple=progress*currentDuration/68+i*.66;
-    const hit=state==='running'&&events.some(e=>e.target===i&&!e.blocked&&(e.kind==='bubble'||e.kind==='banana'||e.kind==='slime')&&MarbleItems.phase(progress,e)==='hit');
-    const stride=state==='running'&&positions[i]<1?Math.sin(couple)*(hit?.45:1):0;
-    const wobble=hit?Math.sin(couple*1.6):0;
+    const impact=state==='running'&&events.find(e=>e.target===i&&!e.blocked&&(e.kind==='bubble'||e.kind==='banana')&&e.hit<=progress&&e.effectEnd>progress);
     const pixels=width<400?(racers.length>14?1.55:2):racers.length>25?1.8:2.55;
-    MarbleSide.sprite(ctx,ball.kind ?? i%MarbleSide.pokemon.length,point,pixels,stride,wobble);
+    const pose=MarbleSide.impactPose(impact,progress,pixels);
+    const riding=state==='running'&&events.some(e=>e.kind==='skate'&&e.actor===i&&e.hit<=progress&&e.effectEnd>progress);
+    const stride=state==='running'&&positions[i]<1&&!pose&&!riding?Math.sin(couple):0;
+    if(riding)MarbleSide.itemSprite(ctx,'skate',point.x,point.y+2,pixels*.86);
+    MarbleSide.sprite(ctx,ball.kind ?? i%MarbleSide.pokemon.length,point,pixels,stride,0,riding?{lift:pixels*2.2}:pose);
+    if(pose?.bubble)MarbleSide.captiveBubble(ctx,point.x,point.y-pose.lift-pixels*8,pixels,pose.bubble);
     const named=ball.name&&(state==='done'&&picked.some(pick=>pick.index===i)||racers.length<=12||i===focus);
     if(named){
       ctx.textAlign='center';ctx.font='bold 11px system-ui';
       const name=Array.from(ball.name);
       const label=name.length>9?name.slice(0,8).join('')+'…':ball.name;
-      const y=point.y-16*pixels,x=Math.max(31,Math.min(width-31,point.x+3));
+      const y=point.y-(pose?.lift||0)-(pose?.bubble?22:16)*pixels,x=Math.max(31,Math.min(width-31,point.x+3));
       ctx.lineWidth=3;ctx.strokeStyle='#fff7de';ctx.strokeText(label,x,y);
       ctx.fillStyle='#314533';ctx.fillText(label,x,y);
     }
@@ -327,10 +336,11 @@ function start(){
   $('input-error').textContent='';entrants=names.map((name,i)=>({name,kind:pokemonChoices[i].kind,color:palette[i%palette.length],tieBreak:tieBreaks[i]}));
   events=MarbleItems.plan(entrants,MarbleItems.uniformUnit,track.duration);
   picked=selectedRanks(MarbleItems.finishOrder(entrants,events),mode,drawCount);
-  $('finish-reactions').hidden=true;$('finish-reactions').replaceChildren();lastFeed='';hud('출발! 아이템 박스까지 달려요.','collect');
+  $('finish-reactions').hidden=true;$('finish-reactions').replaceChildren();lastFeed='';hud('출발! 초반 3초, 아이템이 연달아 나와요.','collect');
   state='running';renderHistory();progress=0;cameraLeft=0;started=performance.now();duration=reducedMotion.matches?0:track.duration;currentDuration=track.duration;setBusy(true);$('empty-note').hidden=true;$('status').textContent='달리는 중';$('status').classList.add('running');
   $('result').textContent=mode==='last'?'포켓몬이 달리고 있어요. 마지막까지 도착 순서를 확인하고 있어요.':'포켓몬이 달리고 있어요. 잠시 후 당첨자를 알려드릴게요.';
   cancelAnimationFrame(frame);if(!duration){finish();return;}
+  raceAudio?.start();
   if(window.matchMedia('(max-width:620px)').matches) canvas.scrollIntoView({block:'center',behavior:'smooth'});
   frame=requestAnimationFrame(tick);
 }
@@ -341,6 +351,7 @@ function tick(now){const elapsed=Math.min(1,(now-started)/duration);
   updateRaceFeed();draw();if(elapsed>=1)finish();else frame=requestAnimationFrame(tick);}
 function finish(){
   if(state!=='running')return;
+  raceAudio?.stop();if(duration)raceAudio?.cue('finish');
   $('race-time').textContent=track.duration/1000+' / '+track.duration/1000+'초';
   cancelAnimationFrame(frame);progress=1;state='done';setBusy(false);hud('결승선 도착! 아이템 효과를 반영한 실제 도착 순서예요.');$('status').textContent='도착 완료';$('status').classList.remove('running');
   const mode = $('draw-mode').value;
@@ -410,6 +421,18 @@ $('pokemon-random').addEventListener('click',()=>{
 });
 $('pokemon-participant').addEventListener('change',renderPokemonPicker);
 $('names').addEventListener('input',updateInput);$('start').addEventListener('click',start);$('again').addEventListener('click',start);$('skip').addEventListener('click',finish);
+function paintSound(){
+  const on=Boolean(raceAudio?.enabled());
+  const btn=$('race-sound');
+  btn.hidden=!raceAudio;
+  btn.setAttribute('aria-pressed',String(on));
+  btn.textContent=on?'♪ 소리 켜짐':'♪ 소리 꺼짐';
+}
+$('race-sound').addEventListener('click',()=>{
+  raceAudio?.setEnabled(!raceAudio.enabled());
+  paintSound();
+});
+paintSound();
 $('race-seconds').addEventListener('change',updateInput);
 $('draw-mode').addEventListener('change',updateInput);
 $('draw-count').addEventListener('change',()=>{drawCount=Number($('draw-count').value);updateInput();});

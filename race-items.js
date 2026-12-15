@@ -1,6 +1,8 @@
 (function (root) {
   'use strict';
   const BASE_FINISH = .915;
+  const OPENING_SPAWNS = [210, 920, 1630, 2340];
+  const OPENING_END_MS = 3000;
   const TIE_EPSILON = 1e-9;
   const ATTACKS = Object.freeze({
     bubble: Object.freeze({small: 600, large: 1200, slow: .43}),
@@ -36,8 +38,9 @@
     }
     const positionsAt=t=>entrants.map((runner,i)=>distance(runner,i,t,events));
     const epsilon=TIE_EPSILON;
-    for(let spawnMs=1000;spawnMs<=runtime-2100;) {
-      const use=(spawnMs+430)/runtime,hitMs=spawnMs+850,hit=hitMs/runtime;
+    for(let slot=0,spawnMs=OPENING_SPAWNS[0];spawnMs<=runtime-2100;slot++) {
+      const opening=slot<OPENING_SPAWNS.length;
+      const use=(spawnMs+(opening?195:430))/runtime,hitMs=spawnMs+(opening?435:850),hit=hitMs/runtime;
       // Once the leader is about to finish, stand back and let the actual finish play.
       if(Math.max(...positionsAt((hitMs+1100)/runtime))>=1) break;
       const before=positionsAt(use),positions=positionsAt(hit);
@@ -57,22 +60,25 @@
           return distance(entrants[target],target,1-small.small*small.slow/runtime,events)>=1;
         })})).filter(row=>row.targets.length);
       }
-      const windPool=live.filter(i=>busyUntil[i]<=hitMs && leader-positions[i]>epsilon);
+      const skatePool=live.filter(i=>busyUntil[i]<=hitMs && leader-positions[i]>epsilon);
       const shieldPool=live.filter(i=>!(shields[i]?.shieldEnd>hit));
       const involved=new Set(Object.values(room).flatMap(rows=>rows.flatMap(row=>row.targets)));
       const activeDefense=shieldPool.filter(i=>involved.has(i));
       const choices=[];
       if(room.bubble.length) choices.push('bubble','bubble','bubble','bubble');
       if(room.banana.length) choices.push('banana','banana','banana','banana');
-      if(windPool.length) choices.push('wind','wind','wind');
-      if(shieldPool.length) choices.push('shield','shield');
-      // Everyone starts level. A visible, randomly awarded small wind burst
+      // Establish motion quickly: if an attack is possible in the opening, use it.
+      if(!opening || !choices.length){
+        if(skatePool.length) choices.push('skate','skate','skate');
+        if(shieldPool.length) choices.push('shield','shield');
+      }
+      // Everyone starts level. A visible, randomly awarded short board ride
       // opens the race before strictly ahead/behind attacks become available.
-      const kind=events.length ? sample(choices) : 'wind';
+      const kind=events.length ? sample(choices) : 'skate';
       if(kind){
-        const event={kind,collect:spawnMs/runtime,use,hit,scale,runtime};
-        if(kind==='wind'){
-          const eligible=events.length?windPool:live;
+        const event={kind,collect:spawnMs/runtime,use,hit,scale,runtime,opening,flash:opening?265/runtime:.12*scale};
+        if(kind==='skate'){
+          const eligible=events.length?skatePool:live;
           // Sample runners at the back rather than always favoring the last slot.
           const trailing=eligible.filter(i=>leader-positions[i]+epsilon>=
             Math.max(0,...eligible.map(j=>leader-positions[j]))*.42);
@@ -91,7 +97,7 @@
           const strength=ATTACKS[kind];
           const blocked=Boolean(shields[target]?.shieldEnd>hit);
           const canUseLarge=blocked || distance(entrants[target],target,1-strength.large*strength.slow/runtime,events)>=1;
-          const size=hit>.27 && canUseLarge && unit()<.36?'large':'small';
+          const size=!opening && hitMs>=OPENING_END_MS && hit>.27 && canUseLarge && unit()<.36?'large':'small';
           const durationMs=strength[size];
           Object.assign(event,{actor,target,size,durationMs,rate:-strength.slow,blocked,effectEnd:hit+(blocked?0:durationMs/runtime)});
           if(blocked) shields[target].shieldEnd=hit;
@@ -103,12 +109,18 @@
         events.push(event);
       }
       const roll=unit();
-      spawnMs+=1150+(roll<.86?roll/.86*760:760+(roll-.86)/.14*1060);
+      if(slot+1<OPENING_SPAWNS.length){
+        spawnMs=OPENING_SPAWNS[slot+1]+Math.floor(roll*85);
+      }else if(opening){
+        spawnMs=3610+Math.floor(roll*480);
+      }else{
+        spawnMs+=1150+(roll<.86?roll/.86*760:760+(roll-.86)/.14*1060);
+      }
     }
     return events;
   }
   function phase(t,e) {
-    if (t>=e.hit && t<e.hit+.12*(e.scale??1)) return 'hit';
+    if (t>=e.hit && t<e.hit+(e.flash??.12*(e.scale??1))) return 'hit';
     if (t>=e.use && t<e.hit) return 'use';
     if (t>=e.collect && t<e.use) return 'collect';
     return '';

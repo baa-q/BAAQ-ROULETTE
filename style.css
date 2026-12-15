@@ -81,4 +81,8 @@
 @media(max-width:620px){.race-minimap{top:7px;right:7px;width:174px;padding:7px 8px 5px}}
 
 .race-legend .shield,#race-feed[data-kind="shield"]{background:#e2f4ea;color:#245443}
-.race-legend .wind,#race-feed[data-kind="wind"]{background:#ecf5df;color:#375b1a}
+.race-legend .skate,#race-feed[data-kind="skate"]{background:#ecf5df;color:#375b1a}
+
+.race-top-tools{display:flex;align-items:center;justify-content:flex-end;gap:.4rem;flex-wrap:wrap}
+.race-top-tools .race-sound{min-height:40px;border-radius:1.25rem;background:#dcebd0;padding:.25rem .7rem;color:#304426;white-space:nowrap}
+.race-top-tools .race-sound[aria-pressed="false"]{background:#ece7dd;color:#685f51}

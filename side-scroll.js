@@ -82,10 +82,38 @@
       c.font='bold 10px monospace';c.textAlign='center';c.fillStyle='#4e583a';c.fillText(title,x+7,ground-27);
     }
   }
-  function sprite(c,kind,point,pixels,stride,stagger,clock){
+  function impactPose(event,t,pixels){
+    if(!event||event.blocked||t<event.hit||t>=event.effectEnd) return null;
+    const f=(t-event.hit)/(event.effectEnd-event.hit);
+    if(event.kind==='banana')return {angle:Math.PI*2*(event.size==='large'?2:1)*f,lift:pixels*2*Math.sin(Math.PI*f),bubble:0};
+    if(event.kind==='bubble'){
+      const swell=Math.min(1,f*9,(1-f)*7);
+      return {angle:0,lift:pixels*(event.size==='large'?14:10)*Math.sin(Math.PI*f)**.6,bubble:swell};
+    }
+    return null;
+  }
+  function captiveBubble(c,x,y,pixels,amount){
+    const r=pixels*12, step=Math.max(2,Math.round(pixels)), rings=Math.ceil(r/step);
+    c.save();c.globalAlpha=amount;
+    for(let i=-rings;i<=rings;i++){
+      const h=i*step, w=Math.round(Math.sqrt(Math.max(0,r*r-h*h))/step)*step;
+      if(w<=0)continue;
+      const left=Math.round(x-w),top=Math.round(y+h);
+      c.fillStyle=i<0?'#8beafe5e':'#0c9eda62';c.fillRect(left,top,2*w,step);
+      c.fillStyle=i<0?'#d8ffff':'#268dc8';
+      if(w<r*.47)c.fillRect(left,top,2*w,step);
+      else {c.fillRect(left,top,step,step);c.fillRect(left+2*w-step,top,step,step);}
+    }
+    c.fillStyle='#f6ffff';c.fillRect(Math.round(x-r*.51),Math.round(y-r*.56),step*3,step);c.fillRect(Math.round(x-r*.56),Math.round(y-r*.40),step,step*2);
+    c.restore();
+  }
+  function sprite(c,kind,point,pixels,stride,stagger,pose){
     const x=point.x,y=point.y;
-    c.save();c.globalAlpha=.24;c.fillStyle='#6b573c';c.beginPath();c.ellipse(x+1,y+2,pixels*8,pixels*2,0,0,Math.PI*2);c.fill();c.restore();
-    c.save();c.translate(Math.round(x),Math.round(y-Math.abs(stride)*pixels));c.rotate(stagger*.19);c.scale(pixels,pixels);c.translate(-10,-14);
+    c.save();c.globalAlpha=.24*(pose?.bubble ? .52 : 1);c.fillStyle='#6b573c';c.beginPath();c.ellipse(x+1,y+2,pixels*8,pixels*2,0,0,Math.PI*2);c.fill();c.restore();
+    c.save();c.translate(Math.round(x),Math.round(y-Math.abs(stride)*pixels-(pose?.lift||0)));
+    if(pose?.angle){c.translate(0,-pixels*7);c.rotate(pose.angle);c.translate(0,pixels*7);}
+    else if(stagger)c.rotate(stagger*.19);
+    c.scale(pixels,pixels);c.translate(-10,-14);
     const b=(color,x,y,w,h)=>{c.fillStyle=color;c.fillRect(x,y,w,h);};
     const f=Math.round(stride*1.5);
     if(kind===0){ // Pikachu: tipped ears, cheek and lightning tail.
@@ -169,10 +197,20 @@
   const itemColors = {"crate":["#3a2b55","#fff0a4","#fbcc60","#bd79e4","#69419f","#9250b1"],"balloon":["#214065","#eefcfc","#a1edeb","#50c2df","#357ab2","#275692"],"water":["#214065","#f7ffff","#a1edeb","#50c2df","#357ab2","#275692"]};
   Object.assign(itemPixels, {
     banana: [
-      '............oo.','...........olxo','..........olmo.','.........olmo..',
-      '...oo...olmo...','..ommo.olmo....','..olmmolmmo....','.olllmlmmmo....',
-      'olwllllmmsso...','olwwllmmsoo....','.olllmmsoo.....','..ommmsoo......',
-      '...ooooo.......'
+      '.........ooo......',
+      '.........oxo......',
+      '........olmo......',
+      '.......olmo.......',
+      '.......owlo.......',
+      '......owlmmo......',
+      '.....owllmmso.....',
+      '....owlwmlmsoo....',
+      '...olllwommssso...',
+      '..olmmo..ommmssoo.',
+      '.osso....olmsooxso',
+      'ooo......ommso.ooo',
+      '.........osoo.....',
+      '.........ooo......'
     ],
     shield: [
       '.....oooooo.....','...oolllllloo...','..olwwllllmmlo..','.olwlllmmsssmlo.',
@@ -180,16 +218,21 @@
       '..ollmmmlssmlo..','...olllssmlo....','....olssmlo.....','.....ollo.......',
       '......oo........'
     ],
-    wind: [
-      '........oooooo..','......oollllmo..','....oollwllmmo..','...olwlllmmoo...',
-      '..olwllmmsoo....','.olllmmsoo......','olllmsso........','olmmsoo.........',
-      '.olo............','..o.............'
+    skate: [
+      '................',
+      '.oo..........oo.',
+      'olmoo......oomlo',
+      '.olmmmmmmmmmlxo.',
+      '..osssssssssxo..',
+      '....oo....oo....',
+      '...owxo..owxo...',
+      '....oo....oo....'
     ]
   });
   Object.assign(itemColors, {
     banana:['#634022','#fffcd1','#ffe77b','#f8c443','#cc8929','#875928'],
     shield:['#285a4b','#e9ffd9','#a3ec9a','#57af72','#338759','#245c49'],
-    wind:['#236458','#f2ffeb','#bdf1a5','#73c786','#4cae75','#35745e']
+    skate:['#203657','#f4fcff','#b9faf9','#63c9d2','#535c9a','#303c65']
   });
   function itemSprite(c, kind, x, y, size = 2) {
     const rows = itemPixels[kind], colors = itemColors[kind];
@@ -222,7 +265,7 @@
     return {text:choices[Math.abs(Math.trunc(variant))%choices.length],tone:(last?!selected:selected)?'happy':'sad'};
   }
 
-  const api={START,DISTANCE,FINISH,RUN_SECONDS,trackSpec,focusIndex,minimapState,pokemon,reaction,reconcileChoices,camera,lane,backdrop,sprite,itemSprite};
+  const api={START,DISTANCE,FINISH,RUN_SECONDS,trackSpec,focusIndex,minimapState,pokemon,reaction,reconcileChoices,camera,lane,backdrop,sprite,itemSprite,impactPose,captiveBubble};
   if(typeof module==='object'&&module.exports)module.exports=api;
   else root.MarbleSide=api;
 })(globalThis);

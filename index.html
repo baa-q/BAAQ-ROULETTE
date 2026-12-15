@@ -5,12 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f3ed">
   <title>BAAQ MARBLE · 포켓몬 달리기 추첨</title>
-  <link rel="stylesheet" href="style.css?v=20261215-reversals">
+  <link rel="stylesheet" href="style.css?v=20261216-fast-start">
   <script src="core.js?v=20261211-ranks" defer></script>
   <script src="marble-browser.js" defer></script>
-  <script src="race-items.js?v=20261215-reversals" defer></script>
-  <script src="side-scroll.js?v=20261215-reversals" defer></script>
-  <script src="app.js?v=20261215-reversals" defer></script>
+  <script src="race-items.js?v=20261216-fast-start" defer></script>
+  <script src="side-scroll.js?v=20261216-fast-start" defer></script>
+  <script src="race-audio.js?v=1" defer></script>
+  <script src="app.js?v=20261216-fast-start" defer></script>
 </head>
 <body>
   <header class="header"><a class="brand" href="index.html"><span class="brand-icon">b.</span> BAAQ <span>MARBLE</span></a><span class="edition">작은 구슬, 뜻밖의 행운 <span class="edition-dot"></span> VOL. 01</span></header>
@@ -45,10 +46,10 @@
         <p class="fair-note"><span>✳</span> 모든 참가자에게 같은 기회.<br>같은 이름도 각각의 참가자로 추첨됩니다.</p>
       </section>
       <section class="panel race" aria-labelledby="race-title">
-        <div class="section-top"><h2 id="race-title"><span class="step">02</span> 포켓몬 아이템 레이스</h2><span id="status" class="status">준비 중</span></div>
+        <div class="section-top"><h2 id="race-title"><span class="step">02</span> 포켓몬 아이템 레이스</h2><div class="race-top-tools"><span id="status" class="status">준비 중</span><button id="race-sound" class="text-button race-sound" type="button" aria-label="경주 소리" aria-pressed="true" hidden>♪ 소리 켜짐</button></div></div>
         <div class="canvas-wrap"><canvas id="track" role="img" aria-label="포켓몬이 달리는 횡스크롤 경주 트랙. 추첨 상태와 결과는 아래 텍스트로도 제공됩니다."></canvas><div id="empty-note" class="empty-note"><span>READY, SET, GO!</span><p>참가자를 넣으면 포켓몬이 출발선에 서요.</p></div><aside id="race-minimap" class="race-minimap" aria-label="전체 경주 미니맵"><h3 id="minimap-title">선두 추적</h3><canvas id="minimap-canvas" role="img" aria-label="전체 트랙의 주자 위치"></canvas><p id="minimap-status">참가자를 입력해주세요</p><p class="minimap-key">주황 점: 추적 주자 · 파란 틀: 현재 시야</p></aside><section id="finish-reactions" class="finish-reactions" aria-label="완주한 포켓몬들의 말풍선" tabindex="0" hidden></section></div>
         <div class="track-footer"><span><i class="live-dot"></i> ITEM RACE</span><span id="race-time" role="timer" aria-label="경주 진행 시간">0 / 10초</span><button id="skip" class="text-button" type="button" hidden>바로 결과 보기 →</button><span id="track-note">결승선에서 만나요</span></div>
-        <div class="race-items"><p id="race-feed" role="status" aria-atomic="true">기본 속도는 같아요. 아이템이 순위를 바꿔요!</p><ul class="race-legend" aria-label="레이스 아이템"><li class="bubble">물풍선 · 앞쪽 공격</li><li class="banana">바나나 · 뒤쪽 공격</li><li class="shield">방패 · 한 번 막기</li><li class="wind">바람 잎 · 따라잡기</li></ul></div>
+        <div class="race-items"><p id="race-feed" role="status" aria-atomic="true">기본 속도는 같아요. 아이템이 순위를 바꿔요!</p><ul class="race-legend" aria-label="레이스 아이템"><li class="bubble">물풍선 · 앞쪽 공격</li><li class="banana">바나나껍질 · 뒤쪽 공격</li><li class="shield">방패 · 한 번 막기</li><li class="skate">스케이트보드 · 따라잡기</li></ul></div>
       </section>
       <section class="panel result" aria-labelledby="result-title"><div class="result-label"><span class="step">03</span><h2 id="result-title">추첨 결과</h2></div><div id="result" role="status" aria-live="polite" aria-atomic="true"><p class="result-placeholder">추첨 결과를 기다리고 있어요.</p><span>경주가 끝나면 선정 결과를 알려드릴게요.</span></div><button id="again" class="secondary" type="button" disabled>다시 뽑기 ↗</button></section>
     </div>
@@ -58,7 +59,7 @@
       <ol id="history-list" aria-label="최근 추첨 기록"></ol>
     </section>
     <footer><span>우연이 만드는 즐거움, BAAQ MARBLE.</span><span>계정 없이 · 브라우저에 저장 · 같은 확률로</span></footer>
-    <p class="fan-note">비공식 팬 프로젝트 · 포켓몬 관련 권리는 각 권리자에게 있습니다.</p><details class="about"><summary>추첨은 어떻게 진행되나요?</summary><p>참가자를 무작위 주행 조건에 고르게 배정한 뒤, 아이템 감속을 반영한 실제 도착 순서에서 앞 또는 뒤의 원하는 인원만큼 뽑습니다. 감속이 끝나면 속도만 회복되며 잃은 거리는 남습니다. 이름이나 포켓몬 종류에 따른 유불리는 없습니다. 다시 뽑기는 이전 당첨자를 포함한 새 추첨입니다. 직접 입력한 명단과 최근 추첨 20건은 이 주소의 브라우저에 저장합니다. 공유 링크에 넣은 이름은 웹 주소와 서버 로그에 남을 수 있습니다.</p></details>
+    <p class="fan-note">비공식 팬 프로젝트 · 포켓몬 관련 권리는 각 권리자에게 있습니다.</p><details class="about"><summary>추첨은 어떻게 진행되나요?</summary><p>참가자는 모두 같은 기본 속도로 출발하고, 아이템 효과를 반영한 실제 도착 순서에서 앞 또는 뒤의 원하는 인원만큼 뽑습니다. 감속이 끝나면 속도만 회복되며 잃은 거리는 남습니다. 이름이나 포켓몬 종류에 따른 유불리는 없습니다. 다시 뽑기는 이전 당첨자를 포함한 새 추첨입니다. 직접 입력한 명단과 최근 추첨 20건은 이 주소의 브라우저에 저장합니다. 공유 링크에 넣은 이름은 웹 주소와 서버 로그에 남을 수 있습니다.</p></details>
   </main>
 </body>
 </html>
