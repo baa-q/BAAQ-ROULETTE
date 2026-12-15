@@ -165,8 +165,32 @@
     c.restore();
   }
   // Pixel-art items use the same hard-edged rendering as the racers.
-  const itemPixels = {"crate":["....ooooooo....","...owwwwwwoo...","..owllwllwwoo..",".owwllllllwsoo.","owmmmmmmmmwwsso","owmllwwllmmxsso","owmlwwwwlmmxsso","owmmmmwwlmmxsso","owmmmmwlmmmxsso","owmmmmwmmmmxsso","owmmmmmmmmmxsso","owmmmmwmmmmxsso","owmmmmwmmmmxsso","owxxxxxxxxxxsso",".ooooooooooooo."],"balloon":[".....ooooo.....","...oowwwmsoo...","..owwwwmmmmsso.",".owwwmmmmmmssso",".owwmmllmmmssso",".owmmlmmlmmssso",".owmmmmmmsmssso","..ommmmmsmssxo.","..oommmsssxxo..","....oosxxoo....",".....oxxo......",".....owso......","....owwsso.....","....oooooo....."],"gel":[".....ooo.........","....owwoo....oo..","...owwwmoo..owso.",".oowmmwwmmooommo.","owwmmlmlmmmwmmsoo","ommmllmmmmmmsmsso","ooxxxxxsssxxxssxo","..oooooooooooooo."],"water":["...w....w...","w..m....m..w",".m.mw..wm.m.","..owmmmmwo..","...mwwwwm...","..wmmmmmmw..",".m.mw..wm.m.","w..........w"],"goo":[".w.........w.","..m...w...m..","...m..m..m...",".w..wmmmw..w.","..mmmmmwmmm..","...wmmmmmw...",".....www....."]};
-  const itemColors = {"crate":["#3a2b55","#fff0a4","#fbcc60","#bd79e4","#69419f","#9250b1"],"balloon":["#214065","#eefcfc","#a1edeb","#50c2df","#357ab2","#275692"],"gel":["#294b3e","#f4f9b1","#bce575","#81c653","#4c8f46","#3e6d48"],"water":["#214065","#f7ffff","#a1edeb","#50c2df","#357ab2","#275692"],"goo":["#294b3e","#f4f9b1","#bce575","#81c653","#4c8f46","#3e6d48"]};
+  const itemPixels = {"crate":["....ooooooo....","...owwwwwwoo...","..owllwllwwoo..",".owwllllllwsoo.","owmmmmmmmmwwsso","owmllwwllmmxsso","owmlwwwwlmmxsso","owmmmmwwlmmxsso","owmmmmwlmmmxsso","owmmmmwmmmmxsso","owmmmmmmmmmxsso","owmmmmwmmmmxsso","owmmmmwmmmmxsso","owxxxxxxxxxxsso",".ooooooooooooo."],"balloon":[".....ooooo.....","...oowwwmsoo...","..owwwwmmmmsso.",".owwwmmmmmmssso",".owwmmllmmmssso",".owmmlmmlmmssso",".owmmmmmmsmssso","..ommmmmsmssxo.","..oommmsssxxo..","....oosxxoo....",".....oxxo......",".....owso......","....owwsso.....","....oooooo....."],"water":["...w....w...","w..m....m..w",".m.mw..wm.m.","..owmmmmwo..","...mwwwwm...","..wmmmmmmw..",".m.mw..wm.m.","w..........w"]};
+  const itemColors = {"crate":["#3a2b55","#fff0a4","#fbcc60","#bd79e4","#69419f","#9250b1"],"balloon":["#214065","#eefcfc","#a1edeb","#50c2df","#357ab2","#275692"],"water":["#214065","#f7ffff","#a1edeb","#50c2df","#357ab2","#275692"]};
+  Object.assign(itemPixels, {
+    banana: [
+      '............oo.','...........olxo','..........olmo.','.........olmo..',
+      '...oo...olmo...','..ommo.olmo....','..olmmolmmo....','.olllmlmmmo....',
+      'olwllllmmsso...','olwwllmmsoo....','.olllmmsoo.....','..ommmsoo......',
+      '...ooooo.......'
+    ],
+    shield: [
+      '.....oooooo.....','...oolllllloo...','..olwwllllmmlo..','.olwlllmmsssmlo.',
+      '.ollllmllmssmlo.','.olllmlwllssmlo.','.olllmwlmlssmlo.','..ollmwmlssmlo..',
+      '..ollmmmlssmlo..','...olllssmlo....','....olssmlo.....','.....ollo.......',
+      '......oo........'
+    ],
+    wind: [
+      '........oooooo..','......oollllmo..','....oollwllmmo..','...olwlllmmoo...',
+      '..olwllmmsoo....','.olllmmsoo......','olllmsso........','olmmsoo.........',
+      '.olo............','..o.............'
+    ]
+  });
+  Object.assign(itemColors, {
+    banana:['#634022','#fffcd1','#ffe77b','#f8c443','#cc8929','#875928'],
+    shield:['#285a4b','#e9ffd9','#a3ec9a','#57af72','#338759','#245c49'],
+    wind:['#236458','#f2ffeb','#bdf1a5','#73c786','#4cae75','#35745e']
+  });
   function itemSprite(c, kind, x, y, size = 2) {
     const rows = itemPixels[kind], colors = itemColors[kind];
     const left = Math.round(x - rows[0].length * size / 2);
